@@ -60,9 +60,9 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <p class="mut">Один создаёт комнату, остальные входят по коду. У каждого своя рука, колода общая, карты передаются в одно касание.</p>
   <div class="box">
     <label>Твоё имя<input id="name" maxlength="16" autocomplete="nickname" placeholder="Например, Камола"></label>
-    <button class="gold big" id="create">Создать комнату</button>
-    <div class="or">или войти в комнату друга</div>
-    <div class="row"><input id="joinCode" class="codein" maxlength="5" placeholder="КОД" autocomplete="off" style="flex:1.3"><button id="join">Войти</button></div>
+    <div id="createWrap" style="display:grid;gap:12px"><button class="gold big" id="create">Создать комнату</button>
+    <div class="or" id="orTxt">или войти в комнату друга</div></div>
+    <div class="row" id="joinRow"><input id="joinCode" class="codein" maxlength="5" placeholder="КОД" autocomplete="off" style="flex:1.3"><button id="join">Войти</button></div>
     <button id="resume" class="hidden"></button>
     <p id="homeErr" class="hidden" style="color:#ffb3bf;margin:0"></p>
   </div>
@@ -70,7 +70,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
     <summary>Правила коротко</summary>
     <ol>
       <li>Всем раздают по 4 карты (можно 5–6). Оставшиеся карты лежат открыто — их видят все, добирать их нельзя.</li>
-      <li>В свой ход спрашиваешь любого игрока о достоинстве, которое есть у тебя: «У тебя есть короли?»</li>
+      <li>В свой ход спрашиваешь любого игрока о любом достоинстве: «У тебя есть короли?»</li>
       <li>Если есть — угадываешь, сколько их, а потом их масти. Угадал всё — забираешь карты и ходишь снова. Ошибся на любом шаге — ход переходит к следующему.</li>
       <li>Четыре карты одного достоинства — сундучок, он выкладывается сам.</li>
       <li>Когда карты остались меньше чем у двух игроков, игра заканчивается. Побеждает тот, у кого больше сундучков.</li>
@@ -264,7 +264,7 @@ function qText(q,deck){const w=wordsOf(deck)[q.rank];
   return w[0].toUpperCase()+w.slice(1)+': '+q.suits.map(s=>SUITS[s]).join(' ')+'?'}
 
 /* ---------- HOST: game logic ---------- */
-function newGame(code){return{code,st:{mode:'online',deck:36,hand:4,decks:0},started:false,players:[],pile:[],turn:0,log:[],nd:1,q:null}}
+function newGame(code){return{code,st:{mode:'online',deck:52,hand:4,decks:0},started:false,players:[],pile:[],turn:0,log:[],nd:1,q:null}}
 function hp(token){return G.players.find(p=>p.token===token)}
 function log(t){G.log.unshift(t);G.log=G.log.slice(0,40)}
 function cardName(c){const{r,s}=cardInfo(c,G.st.deck);return ranksOf(G.st.deck)[r]+SUITS[s]}
@@ -294,7 +294,7 @@ function handle(token,m){
     sendTo(to.token,{t:'got',from:p.name,cards:cs})}
   if(m.t==='pass'&&G.started&&(isTurn||token===me.token)){G.q=null;advance();log('Ход переходит к '+G.players[G.turn].name)}
   if(G.started&&G.st.mode==='online'){
-    if(m.t==='ask'&&!q&&isTurn){const to=hp(m.to),r=+m.rank;if(!to||to===p||!to.cards.length||!rankCards(p,r).length)return;
+    if(m.t==='ask'&&!q&&isTurn){const to=hp(m.to),r=+m.rank;if(!to||to===p||!to.cards.length||!(r>=0&&r<R.length))return;
       G.q={from:p.token,to:to.token,step:1,rank:r,count:0,suits:[],wait:'to'};log(p.name+' спрашивает '+to.name+': '+qText(G.q,G.st.deck))}
     if(m.t==='ask2'&&q&&q.from===token&&q.wait==='from'&&q.step===1){const c=+m.count;if(!(c>=1&&c<=4*G.nd))return;
       Object.assign(q,{step:2,count:c,wait:'to'});log(p.name+': '+qText(q,G.st.deck))}
@@ -487,8 +487,8 @@ function renderAsk(){const sh=$('ask'),b=$('askBody'),q=V.q,d=V.st.deck,R=ranksO
         `<button class="gold big" id="askGo" ${tot===q.count?'':'disabled'}>Спросить (${tot}/${q.count})</button><button id="qCancel2">Отменить вопрос</button>`}
   } else if(la&&!q&&V.meIdx===V.turn){
     if(la.step==='who'){html='<h3>Кого спросить?</h3><div style="display:grid;gap:8px">'+V.players.filter(p=>p.token!==me.token&&p.n>0).map(p=>`<button class="opt" data-t="${esc(p.token)}">${esc(p.name)}<small>${p.n} карт</small></button>`).join('')+'</div><button data-x>Отмена</button>'}
-    else{const ranks=[...new Set(V.cards.map(c=>cardInfo(c,d).r))].sort((a,b)=>a-b);
-      html=`<h3>Вопрос 1 из 3 для ${esc(nameOf(la.to))}</h3><p>Какое достоинство спросить? Только из тех, что есть у тебя.</p><div class="pickg">`+ranks.map(r=>`<button data-r="${r}">${R[r]}<small>${W[r]}</small></button>`).join('')+'</div><button data-x>Назад</button>'}
+    else{const ranks=R.map((_,i)=>i);
+      html=`<h3>Вопрос 1 из 3 для ${esc(nameOf(la.to))}</h3><p>Какое достоинство спросить?</p><div class="pickg">`+ranks.map(r=>`<button data-r="${r}">${R[r]}<small>${W[r]}</small></button>`).join('')+'</div><button data-x>Назад</button>'}
   } else la=null;
   sh.classList.toggle('hidden',!html);if(html)b.innerHTML=html}
 $('askBody').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const q=V.q;
@@ -539,6 +539,9 @@ $('ask').addEventListener('click',e=>{if(e.target===$('ask')&&la){la=null;$('ask
 
 /* ---------- start ---------- */
 function initHome(){$('name').value=me.name||'';const q=new URLSearchParams(location.search).get('room');if(q)$('joinCode').value=q.toUpperCase();
+  const cw=$('createWrap'),jr=$('joinRow');
+  if(q){jr.after(cw);cw.prepend($('orTxt'));$('orTxt').textContent='или создать свою комнату';$('create').classList.remove('gold','big');$('join').classList.add('gold');$('join').textContent='Войти в комнату'}
+  else{jr.before(cw);cw.append($('orTxt'));$('orTxt').textContent='или войти в комнату друга';$('create').classList.add('gold','big');$('join').classList.remove('gold');$('join').textContent='Войти'}
   const s=store.get('sd-session');const r=$('resume');
   if(s){r.textContent='Вернуться в комнату '+s.code;r.classList.remove('hidden');r.onclick=()=>{if(!me.name&&!getName())return;s.host?startHost(s.code,store.get('sd-host')):startClient(s.code)}}else r.classList.add('hidden')}
 if(typeof Peer==='undefined'){homeErr('Не удалось загрузить сетевой модуль. Проверь интернет и обнови страницу.')}

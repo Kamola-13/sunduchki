@@ -526,48 +526,40 @@ function leave(silent){leaving=true;clearInterval(wd);clearInterval(hostClock);l
   history.replaceState(null,'',location.pathname);setNet('','');setTimeout(()=>leaving=false,50);show('home');initHome()}
 function homeErr(t){const e=$('homeErr');e.textContent=t;e.classList.remove('hidden')}
 
-/* ---------- card art: anime / cartoon court cards ---------- */
-const SK='#ffe0c7',SKD='#f5c3a0',LN='#3a2230';
-function eye(x,y,iris,lash){return `<ellipse cx="${x}" cy="${y}" rx="3.1" ry="4.1" fill="${LN}"/><ellipse cx="${x}" cy="${y+.7}" rx="2.3" ry="3" fill="${iris}"/><ellipse cx="${x}" cy="${y+1.8}" rx="1.6" ry="1.4" fill="#fff" opacity=".25"/><circle cx="${x-1}" cy="${y-1.4}" r="1.15" fill="#fff"/><circle cx="${x+1.1}" cy="${y+1.6}" r=".55" fill="#fff"/>`+(lash?`<path d="M${x-3.6} ${y-2.6} Q${x} ${y-5.6} ${x+3.6} ${y-2.8} L${x+4.6} ${y-3.8}" stroke="${LN}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`:`<path d="M${x-3.4} ${y-3} Q${x} ${y-5} ${x+3.4} ${y-3}" stroke="${LN}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`)}
-const FACE='M18.5 27 Q18.5 41 30 44.5 Q41.5 41 41.5 27 Q41.5 15 30 15 Q18.5 15 18.5 27Z';
-function blush(){return `<ellipse cx="22.5" cy="35" rx="2.6" ry="1.4" fill="#ff8fa3" opacity=".55"/><ellipse cx="37.5" cy="35" rx="2.6" ry="1.4" fill="#ff8fa3" opacity=".55"/>`}
-function artJ(c,g,hair){return `<svg viewBox="0 0 60 60" aria-hidden="true"><g transform="translate(0 4)">
-<path d="M8 60 Q10 47 30 45 Q50 47 52 60Z" fill="${c}"/><path d="M23 45.5 L30 53 L37 45.5 L33 44 L30 47 L27 44Z" fill="#fff"/>
-<rect x="26.5" y="39" width="7" height="7" rx="2" fill="${SKD}"/>
-<path d="${FACE}" fill="${SK}"/>
-<path d="M16.5 29 Q15 17 22 13 Q20 9 26 10 Q29 5 34 9 Q40 7 40 12 Q46 14 43.5 29 L41 22 L38 26 L36 20 L33 24 L30 18 L27 24 L24 19 L22 25 L19 21Z" fill="${hair}"/>
-<path d="M24 12 Q30 10 36 12" stroke="#fff" stroke-width="1.4" fill="none" opacity=".45" stroke-linecap="round"/>
-<path d="M22 10 L23.5 3.5 Q31 1.5 38.5 4 L38.5 10.5 Q30 8 22 10Z" fill="#1d1d24" transform="rotate(8 30 7)"/>
-<path d="M26 5 l1.4 2 l-1.4 2 l-1.4 -2Z M31 4.5 l1.4 2 l-1.4 2 l-1.4 -2Z M36 5.5 l1.4 2 l-1.4 2 l-1.4 -2Z" fill="${g}" transform="rotate(8 30 7)"/>
-${eye(25,30,c,false)}${eye(35,30,c,false)}${blush()}
-<path d="M27 37.5 Q30 41 33 37.5Z" fill="#c0394b"/><path d="M27.6 37.8 L32.4 37.8" stroke="#fff" stroke-width=".9"/></g></svg>`}
-function artQ(c,g,hair){return `<svg viewBox="0 0 60 60" aria-hidden="true">
-<path d="M12 60 Q10 40 14 26 Q14 10 30 10 Q46 10 46 26 Q50 40 48 60Z" fill="${hair}"/>
-<path d="M9 60 Q11 48 30 46 Q49 48 51 60Z" fill="${c}"/><path d="M22 47 Q30 53 38 47" stroke="${g}" stroke-width="2.2" fill="none"/><circle cx="30" cy="51.5" r="2" fill="${g}"/>
-<rect x="27" y="40" width="6" height="7" rx="2" fill="${SKD}"/>
-<path d="${FACE}" fill="${SK}"/>
-<path d="M17.5 30 Q16 14 30 13 Q44 14 42.5 30 Q40 22 34 19 Q31 24 24 24 Q21 25 17.5 30Z" fill="${hair}"/>
-<path d="M22 15.5 Q30 12 38 15.5" stroke="#fff" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/>
-<path d="M21 14 L23 7 L26.5 11 L30 5 L33.5 11 L37 7 L39 14 Q30 11.5 21 14Z" fill="${g}"/><circle cx="30" cy="9.5" r="1.6" fill="${c}"/>
-${eye(25,30.5,c,true)}${eye(35,30.5,c,true)}${blush()}
-<path d="M28 38 Q30 39.6 32 38" stroke="#c0394b" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-<circle cx="18.8" cy="35" r="1.5" fill="${g}"/><circle cx="41.2" cy="35" r="1.5" fill="${g}"/></svg>`}
-function artK(c,g){return `<svg viewBox="0 0 60 60" aria-hidden="true">
-<path d="M6 60 Q8 46 30 44 Q52 46 54 60Z" fill="${c}"/>
-<path d="M14 48 Q30 42 46 48 L44 53 Q30 47 16 53Z" fill="#fff"/><circle cx="20" cy="50" r=".9" fill="#333"/><circle cx="27" cy="47.5" r=".9" fill="#333"/><circle cx="34" cy="47.5" r=".9" fill="#333"/><circle cx="41" cy="50" r=".9" fill="#333"/>
-<path d="${FACE}" fill="${SK}"/>
-<path d="M17 29 Q16 48 30 51 Q44 48 43 29 Q40 37 30 37.5 Q20 37 17 29Z" fill="#f4f1f8"/>
-<path d="M22 46 Q30 49 38 46" stroke="#d9d2e3" stroke-width="1.4" fill="none"/>
-<path d="M23 36 Q26.5 33 30 35.5 Q33.5 33 37 36 Q33.5 37.5 30 36.6 Q26.5 37.5 23 36Z" fill="#e9e4ef" stroke="#d9d2e3" stroke-width=".6"/>
-<path d="M22.5 30 Q25 27.4 27.5 30 M32.5 30 Q35 27.4 37.5 30" stroke="${LN}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-<path d="M21.5 26 Q25 24 28 25.5 M32 25.5 Q35 24 38.5 26" stroke="#e9e4ef" stroke-width="2" fill="none" stroke-linecap="round"/>
-${blush()}
-<path d="M17 19 L17 8 L23 13 L30 4 L37 13 L43 8 L43 19Z" fill="${g}" stroke="#d8951c" stroke-width="1" stroke-linejoin="round"/>
-<rect x="17" y="17" width="26" height="4" rx="1.5" fill="#d8951c"/>
-<circle cx="30" cy="12.5" r="2.4" fill="${c}" stroke="#fff" stroke-width=".8"/><circle cx="21.5" cy="15" r="1.3" fill="${c}"/><circle cx="38.5" cy="15" r="1.3" fill="${c}"/>
-<circle cx="17" cy="8" r="1.3" fill="${g}"/><circle cx="30" cy="4" r="1.4" fill="${g}"/><circle cx="43" cy="8" r="1.3" fill="${g}"/></svg>`}
-function courtArt(r,s,R){const C=['#2b3245','#e5383b','#2f6fed','#1f9d55'],H=['#2e3a5c','#ff6f9c','#4a8dff','#36b37e'],HJ=['#2b2233','#7a3b2e','#3b4f9e','#2f6e4f'],c=C[s],g='#f2b43a';const L=R[r];
-  if(L==='В')return artJ(c,g,HJ[s]);if(L==='Д')return artQ(c,g,H[s]);if(L==='К')return artK(c,g);return ''}
+/* ---------- card art: chibi court cards ---------- */
+const courtArt=(()=>{
+const SK='#ffe6d5',SKS='#f9d2bd',INK='#4a3440';
+const PAL=[{c:'#8e94c9',l:'#e4e6f6',d:'#6b71a8'},{c:'#f4909f',l:'#fde4e8',d:'#d96b7c'},{c:'#86b9ee',l:'#e2effc',d:'#5f97d1'},{c:'#7fcfa8',l:'#e0f5ea',d:'#57ad85'}];
+const GOLD='#ffc95c',GOLDD='#e5a93a';
+function face(st,x=30,y=30){const blush=`<ellipse cx="${x-9.5}" cy="${y+4.5}" rx="3.4" ry="2" fill="#ff9fb2" opacity=".6"/><ellipse cx="${x+9.5}" cy="${y+4.5}" rx="3.4" ry="2" fill="#ff9fb2" opacity=".6"/>`;
+  if(st==='dot')return `<ellipse cx="${x-6}" cy="${y}" rx="1.7" ry="2.3" fill="${INK}"/><ellipse cx="${x+6}" cy="${y}" rx="1.7" ry="2.3" fill="${INK}"/><circle cx="${x-6.5}" cy="${y-.8}" r=".6" fill="#fff"/><circle cx="${x+5.5}" cy="${y-.8}" r=".6" fill="#fff"/>${blush}<path d="M${x-2.2} ${y+3.2} Q${x-1.1} ${y+4.6} ${x} ${y+3.2} Q${x+1.1} ${y+4.6} ${x+2.2} ${y+3.2}" stroke="${INK}" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+  if(st==='shine')return `<circle cx="${x-6.5}" cy="${y}" r="3.2" fill="${INK}"/><circle cx="${x+6.5}" cy="${y}" r="3.2" fill="${INK}"/><circle cx="${x-7.6}" cy="${y-1.2}" r="1.2" fill="#fff"/><circle cx="${x+5.4}" cy="${y-1.2}" r="1.2" fill="#fff"/><circle cx="${x-5.6}" cy="${y+1.3}" r=".6" fill="#fff"/><circle cx="${x+7.4}" cy="${y+1.3}" r=".6" fill="#fff"/>${blush}<path d="M${x-1.8} ${y+4} Q${x} ${y+6.2} ${x+1.8} ${y+4}Z" fill="#e0677c"/>`;
+  if(st==='wink')return `<circle cx="${x-6.5}" cy="${y}" r="3.2" fill="${INK}"/><circle cx="${x-7.6}" cy="${y-1.2}" r="1.2" fill="#fff"/><circle cx="${x-5.6}" cy="${y+1.3}" r=".6" fill="#fff"/><path d="M${x+4} ${y-2.2} L${x+8.6} ${y} L${x+4} ${y+2.2}" stroke="${INK}" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${blush}<path d="M${x-3.4} ${y+3.6} Q${x+.4} ${y+8.6} ${x+3.6} ${y+3.2}Z" fill="#c9566b"/><path d="M${x-3} ${y+3.8} L${x+3.2} ${y+3.4}" stroke="#fff" stroke-width="1.1"/><path d="M${x-.4} ${y+6.6} Q${x+.8} ${y+5.4} ${x+2} ${y+6}" fill="#ff8fa3"/>`;
+  return `<path d="M${x-9} ${y+.8} Q${x-6.5} ${y-2.6} ${x-4} ${y+.8} M${x+4} ${y+.8} Q${x+6.5} ${y-2.6} ${x+9} ${y+.8}" stroke="${INK}" stroke-width="1.6" fill="none" stroke-linecap="round"/>${blush}<path d="M${x-2.4} ${y+3.6} Q${x} ${y+6.8} ${x+2.4} ${y+3.6}Z" fill="#e0677c"/>`}
+const svg=b=>`<svg viewBox="0 0 60 60" aria-hidden="true">${b}</svg>`;
+const body=(p,extra='')=>`<path d="M15 60 Q15 46 30 46 Q45 46 45 60Z" fill="${p.c}"/>${extra}`;
+function J(p,st){return svg(`${body(p,`<path d="M25 47 L30 52 L35 47" fill="#fff"/><circle cx="30" cy="56" r="1.3" fill="${GOLD}"/>`)}
+<circle cx="30" cy="29" r="17" fill="${SK}"/>
+<path d="M13.2 29 Q12 13 30 12 Q48 13 46.8 29 Q44 21 38 19 Q36 24 30 22 Q24 24 21 20 Q16 22 13.2 29Z" fill="#6b4a3a"/>
+<path d="M17 18 Q18 7 30 6.5 Q42 7 43 18 Q30 14.5 17 18Z" fill="${p.d}"/><path d="M23 9.5 q2.2 2.6 0 5.2 q-2.2 -2.6 0 -5.2Z M30 8.5 q2.2 2.6 0 5.2 q-2.2 -2.6 0 -5.2Z M37 9.5 q2.2 2.6 0 5.2 q-2.2 -2.6 0 -5.2Z" fill="#fff" opacity=".9"/>
+${face(st,30,31)}`)}
+function Q(p,st){return svg(`${body(p,`<path d="M24 48 Q30 52 36 48" stroke="#fff" stroke-width="1.6" fill="none"/><circle cx="30" cy="51" r="1.6" fill="${GOLD}"/>`)}
+<circle cx="14" cy="14" r="7" fill="#5b3b33"/><circle cx="46" cy="14" r="7" fill="#5b3b33"/>
+<path d="M12 36 Q10 22 16 16 L44 16 Q50 22 48 36 Q47 46 44 48 L16 48 Q13 46 12 36Z" fill="#5b3b33"/>
+<circle cx="30" cy="30" r="16.5" fill="${SK}"/>
+<path d="M13.5 30 Q13 14 30 13 Q47 14 46.5 30 Q42 20 34 19 Q31 23 26 21 Q19 21 13.5 30Z" fill="#5b3b33"/>
+<path d="M21 14.5 L22.5 8.5 L26 12 L30 6.5 L34 12 L37.5 8.5 L39 14.5 Q30 12 21 14.5Z" fill="${GOLD}" stroke="${GOLDD}" stroke-width=".8" stroke-linejoin="round"/><circle cx="30" cy="10.4" r="1.5" fill="${p.c}"/>
+${face(st,30,31)}`)}
+function K(p,st){return svg(`${body(p,`<path d="M16 50 Q30 44 44 50 L43 54 Q30 49 17 54Z" fill="#fff"/><circle cx="23" cy="50" r=".8" fill="#555"/><circle cx="30" cy="48.4" r=".8" fill="#555"/><circle cx="37" cy="50" r=".8" fill="#555"/>`)}
+<circle cx="30" cy="29" r="16.5" fill="${SK}"/>
+<path d="M14 31 Q13 47 30 48 Q47 47 46 31 Q42 38 30 38.5 Q18 38 14 31Z" fill="#fff" stroke="#ece6ef" stroke-width="1"/>
+<path d="M22.5 37 Q26 34.5 30 36.2 Q34 34.5 37.5 37" stroke="#ece6ef" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+<g transform="rotate(-8 30 12)"><path d="M18 17 L18 7 L23.5 11.5 L30 4 L36.5 11.5 L42 7 L42 17Z" fill="${GOLD}" stroke="${GOLDD}" stroke-width="1" stroke-linejoin="round"/><circle cx="30" cy="12" r="2.2" fill="${p.c}" stroke="#fff" stroke-width=".7"/><circle cx="18" cy="7" r="1.2" fill="${GOLD}"/><circle cx="30" cy="4" r="1.3" fill="${GOLD}"/><circle cx="42" cy="7" r="1.2" fill="${GOLD}"/></g>
+${face(st,30,28.5)}`)}
+
+return function(r,s,R){const p=PAL[s],L=R[r],bg=`<rect width="60" height="60" fill="${p.l}"/>`;
+  const add=x=>x.replace('<svg viewBox="0 0 60 60" aria-hidden="true">','<svg viewBox="0 0 60 60" aria-hidden="true">'+bg);
+  if(L==='В')return add(J(p,'wink'));if(L==='Д')return add(Q(p,'shine'));if(L==='К')return add(K(p,'smile'));return ''}})();
 
 /* ---------- sound & vibration ---------- */
 let AC=null,muted=!!store.get('sd-mute'),backStyle=store.get('sd-back')||'chest',lastFx=null,wasMine=false;

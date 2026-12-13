@@ -89,6 +89,9 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
 .plist span{background:var(--bg3);border-radius:10px;padding:6px 12px}
 .plist span.me{outline:2px solid var(--gold)}
 .plist span.off{opacity:.45}
+.plist span{display:inline-flex;align-items:center;gap:6px}
+.plist .kick{min-height:32px;padding:2px 10px;border-radius:8px;background:rgba(255,255,255,.12);font-size:14px}
+.plist span.arm{background:var(--red)}.plist span.arm .kick{background:#fff;color:var(--red)}
 .lbl{font-weight:500;margin-bottom:6px;display:block}
 </style>
 <section class="wrap hidden" id="lobby">
@@ -101,6 +104,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <div class="box" style="margin-top:12px">
     <span class="lbl" id="lCount"></span>
     <div class="plist" id="lPlayers"></div>
+    <span class="mut hidden" id="lHint" style="font-size:13px">Нажми ✕ рядом с именем, чтобы удалить игрока из комнаты.</span>
   </div>
   <div class="box" style="margin-top:12px" id="lHost">
     <div><span class="lbl">Формат</span><div class="seg" id="sMode"></div><span class="mut" id="modeInfo" style="font-size:14px;display:block;margin-top:6px"></span></div>
@@ -311,7 +315,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 let me=store.get('sd-me')||{token:Math.random().toString(36).slice(2)+Date.now().toString(36),name:''};
 store.set('sd-me',me);
 let peer=null,hostConn=null,isHost=false,G=null,V=null,conns=new Map(),sel=new Set(),lastCards=new Set(),roomCode='',retry=0,toastT,leaving=false;
-let flipped=false,la=null,pickCount=0,pickSuits=[0,0,0,0],qKey='';
+let kickArm=null,kickT=null,flipped=false,la=null,pickCount=0,pickSuits=[0,0,0,0],qKey='';
 
 /* ---------- helpers ---------- */
 const ranksOf=deck=>deck===36?R36:R52;
@@ -394,6 +398,11 @@ function handle(token,m){
   if(token!==me.token)return;
   if(m.t==='settings'&&!G.started){Object.assign(G.st,m.st)}
   if(m.t==='start'){if(G.players.length)deal()}
+  if(m.t==='kick'&&m.who!==me.token){const k=hp(m.who);if(!k)return;
+    if(G.q&&(G.q.from===k.token||G.q.to===k.token)){clearTimeout(qTimer);G.q=null;G.flash=null}
+    const cur=G.players[G.turn];G.players=G.players.filter(q=>q.token!==k.token);
+    if(G.started){G.pile.push(...k.cards);const i=G.players.indexOf(cur);G.turn=i>=0?i:Math.min(G.turn,G.players.length-1);if(i<0)advance(true);log(k.name+' удалён(а) из игры')}
+    const c=conns.get(k.token);if(c){try{c.send({t:'err',msg:'Создатель комнаты удалил тебя из игры.'})}catch(e){}conns.delete(k.token);setTimeout(()=>{try{c.close()}catch(e){}},500)}}
   if(m.t==='lobby'){G.started=false;G.q=null;G.players.forEach(q=>{q.cards=[];q.chests=[]});G.pile=[];G.log=[]}
 }
 function viewFor(token){const i=G.players.findIndex(p=>p.token===token),p=G.players[i];
@@ -608,7 +617,9 @@ function seg(el,opts,cur,lab,fn){el.innerHTML=opts.map(v=>`<button type="button"
 function renderLobby(){
   $('lCode').textContent=V.code;$('lLink').textContent=roomLink().replace(/^https?:\/\//,'');
   $('lCount').textContent='Игроки: '+V.players.length+' из '+MAXP;
-  $('lPlayers').innerHTML=V.players.map(p=>`<span class="${p.token===me.token?'me':''} ${p.online?'':'off'}">${esc(p.name)}${p.token===V.hostToken?' 👑':''}</span>`).join('');
+  $('lPlayers').innerHTML=V.players.map(p=>{const can=isHost&&p.token!==me.token,arm=kickArm===p.token;
+    return `<span class="${p.token===me.token?'me':''} ${p.online?'':'off'} ${arm?'arm':''}">${esc(p.name)}${p.token===V.hostToken?' 👑':''}${can?`<button class="kick" data-k="${esc(p.token)}" aria-label="Удалить ${esc(p.name)}">${arm?'Удалить?':'✕'}</button>`:''}</span>`}).join('');
+  $('lHint').classList.toggle('hidden',!isHost||V.players.length<2);
   const host=isHost;$('lHost').classList.toggle('hidden',!host);$('lWait').classList.toggle('hidden',host);
   if(host){const st=G.st,n=G.players.length,auto=autoDecks(st,n);
     const set=o=>{act({t:'settings',st:o})};
@@ -730,6 +741,8 @@ $('join').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!getN
 $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
 $('copyLink').onclick=()=>copy(roomLink());$('mCopy').onclick=()=>copy(roomLink());
 $('startBtn').onclick=()=>act({t:'start'});
+$('lPlayers').onclick=e=>{const b=e.target.closest('.kick');if(!b)return;const t=b.dataset.k;clearTimeout(kickT);
+  if(kickArm===t){kickArm=null;act({t:'kick',who:t})}else{kickArm=t;kickT=setTimeout(()=>{kickArm=null;renderLobby()},3000);renderLobby()}};
 $('leave1').onclick=()=>leave();
 $('hand').onclick=e=>{const b=e.target.closest('.card');if(!b)return;
   if(flipped){flipped=false;renderGame();return}

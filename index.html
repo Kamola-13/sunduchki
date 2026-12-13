@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Сундучки — онлайн-колода</title>
-<meta name="description" content="Карточная игра Сундучки на телефонах: создай комнату, друзья входят по коду. Онлайн-режим с вопросами да/нет или оффлайн-режим.">
+<meta name="description" content="Карточная игра Сундучки на телефонах: создай комнату до 20 игроков, вопросы да/нет, реакции, анимации сундучков, темы стола.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -30,6 +30,7 @@ input{min-height:50px;border-radius:12px;border:0;background:var(--bg3);color:va
 <body>
 
 <style>
+header,section{position:relative;z-index:2}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:760px;margin:0 auto}
 header h1{font-size:26px;line-height:1.05;margin:0;font-weight:800;display:flex;align-items:center;gap:10px}
 #net{font-size:13px;display:flex;align-items:center;gap:6px;color:var(--mut)}
@@ -105,6 +106,8 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
     <div><span class="lbl">Формат</span><div class="seg" id="sMode"></div><span class="mut" id="modeInfo" style="font-size:14px;display:block;margin-top:6px"></span></div>
     <div id="ansWrap"><span class="lbl">Ответы на вопросы</span><div class="seg" id="sAns"></div></div>
     <div><span class="lbl">Колода</span><div class="seg" id="sDeck"></div></div>
+    <div><span class="lbl">Стол</span><div class="seg" id="sTheme"></div></div>
+    <div><span class="lbl">Время на ход</span><div class="seg" id="sTimer"></div></div>
     <div><span class="lbl">Карт на руку</span><div class="seg" id="sHand"></div></div>
     <div><span class="lbl">Сколько колод смешать</span><div class="seg" id="sDecks"></div></div>
     <span class="mut" id="lDeckInfo" style="font-size:14px"></span>
@@ -122,11 +125,11 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
 .turn b{font-size:20px}
 .turn button{background:#2a1439;color:#fff;flex:none}
 .players{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
-.pl{flex:none;background:var(--bg2);border-radius:14px;padding:8px 12px;scroll-snap-align:start;min-width:96px}
+.pl{flex:none;scroll-snap-align:start}.pl>div{border-radius:14px;padding:8px 12px;min-width:96px;background:var(--bg2)!important}
 .pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
 .pl small{color:var(--mut);display:block;font-size:13px}
-.pl.now{outline:3px solid var(--gold)}
-.pl.off{opacity:.45}
+.pl .now{outline:3px solid var(--gold)}
+.pl .off{opacity:.45}
 .chests{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--bg3);border-radius:16px;padding:10px 12px;margin-bottom:10px;min-height:52px}
 .chip{background:var(--gold);color:#2a1439;border-radius:10px;padding:2px 10px;font-weight:800;font-size:18px}
 .hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px;padding:10px 0 12px}
@@ -167,6 +170,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <div class="chests" id="myChests"></div>
   <div class="hand" id="hand"></div>
   <div class="actions">
+    <div class="reacts" id="reacts"></div>
     <button class="red off-only" id="give" disabled>Отдать</button>
     <button class="gold off-only" id="next">Следующий ход</button>
     <button class="gold on-only" id="askBtn" style="grid-column:1/-1">Спросить</button>
@@ -175,6 +179,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <div class="log" id="log"></div>
   <div class="tools">
     <button id="hideBtn">Скрыть карты</button>
+    <button id="muteBtn" style="flex:0 0 56px" aria-label="Звук">🔊</button>
     <button id="menuBtn">Меню</button>
   </div>
   <p class="hostnote hostonly">Ты создатель комнаты: пока эта вкладка свёрнута, у остальных игра на паузе.</p>
@@ -205,6 +210,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <p id="menuInfo"></p>
   <button class="opt" id="mCopy">Скопировать ссылку на комнату</button>
   <button class="opt" id="mPass">Передать ход следующему</button>
+  <button class="opt" id="mBack"></button>
   <button class="opt hostonly" id="mRedeal">Раздать заново</button>
   <button class="opt hostonly" id="mLobby">Изменить настройки и раздать</button>
   <button class="opt" id="mLeave">Выйти из комнаты</button>
@@ -238,6 +244,54 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
 .fa.y{color:#1d9a5c}.fa.n{color:var(--red)}
 @keyframes stamp{from{transform:scale(2.2) rotate(-6deg);opacity:0}}
 </style>
+<style>
+body[data-table=felt]{--bg:#0f5a3a;--bg2:#17704b;--bg3:#0a4229;background-image:radial-gradient(ellipse at 50% 30%,#177a4f,#0c4a30 70%)}
+body[data-table=winter]{--bg:#0f2a4d;--bg2:#1a3f6b;--bg3:#0a1e38;background-image:linear-gradient(#0f2a4d,#13365f)}
+body[data-table=winter]::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.8;
+  background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%),radial-gradient(3px 3px at 80px 120px,#fff 50%,transparent 51%),radial-gradient(2px 2px at 150px 60px,#fff 50%,transparent 51%),radial-gradient(2.5px 2.5px at 210px 170px,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 260px 20px,#fff 50%,transparent 51%);
+  background-size:280px 220px;animation:snow 14s linear infinite}
+@keyframes snow{to{background-position:60px 220px}}
+.hand{position:relative;display:block;padding:0;margin:4px 0 6px}
+.hand .card{position:absolute;padding:calc(var(--cw)*.07) calc(var(--cw)*.09);transform-origin:50% 130%;transform:rotate(var(--a,0deg));transition:transform .18s,top .2s,left .2s}
+.hand .card.sel{transform:translateY(-18px) rotate(var(--a,0deg))}
+.hand .card .t{font-size:calc(var(--cw)*.23)}.hand .card .t small{font-size:calc(var(--cw)*.19)}
+.hand .card .c{font-size:calc(var(--cw)*.5)}
+.card.court .c{inset:22% 6% 4% 18%;place-items:end center}.card.court .c svg{width:100%;height:100%}
+.card.near{box-shadow:0 0 0 3px var(--gold),0 0 18px 4px rgba(242,180,58,.75)}
+.card.back{border:4px solid #fff}
+.back-chest{background:repeating-linear-gradient(45deg,#c98a1c 0 8px,#f2b43a 8px 16px)!important}
+.back-ikat{background:linear-gradient(90deg,transparent 46%,#f2b43a 46% 54%,transparent 54%),repeating-linear-gradient(135deg,#c8102e 0 7px,#7b2cbf 7px 14px,#2a9d8f 14px 21px,#f2b43a 21px 24px)!important}
+.back-stars{background:radial-gradient(circle at 30% 30%,#f2b43a 1.5px,transparent 2px) 0 0/14px 14px,radial-gradient(circle at 70% 70%,#fff 1px,transparent 1.5px) 0 0/14px 14px,#14235a!important}
+.reacts{grid-column:1/-1;display:flex;justify-content:center;gap:6px}
+.reacts button{background:rgba(255,255,255,.12);min-height:40px;padding:4px 0;flex:1;max-width:58px;font-size:22px;border-radius:12px}
+.float{position:fixed;bottom:140px;z-index:38;pointer-events:none;text-align:center;animation:floatUp 2.5s ease-out forwards}
+.float span{font-size:44px;display:block}.float small{background:rgba(0,0,0,.55);color:#fff;border-radius:8px;padding:1px 8px;font-size:12px}
+@keyframes floatUp{0%{transform:translateY(0) scale(.5);opacity:0}15%{transform:translateY(-30px) scale(1.15);opacity:1}100%{transform:translateY(-260px) scale(1);opacity:0}}
+.flyc{position:fixed;left:0;top:0;width:44px;height:62px;border-radius:7px;background:#fff;z-index:39;pointer-events:none;box-shadow:0 6px 14px rgba(0,0,0,.4);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1.05;color:var(--cink);text-align:center}
+.flyc .r{color:var(--red)}.flyc.back{border:3px solid #fff}
+.chestfx{position:fixed;inset:0;z-index:37;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle,rgba(242,180,58,.4),rgba(10,4,16,.85) 55%)}
+.chestfx b,.chestfx span{text-shadow:0 2px 8px #000}
+.chestfx>div{text-align:center;color:#fff;display:grid;justify-items:center;gap:2px;animation:pop .35s}
+.chestfx b{font-size:28px}.chestfx span{font-size:18px}
+.chestfx .lid{transform-box:fill-box;transform-origin:0% 100%}
+.chestfx.go .lid{animation:lid .5s .25s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes lid{to{transform:rotate(-28deg) translateY(-6px)}}
+.chestfx .coin{opacity:0}.chestfx.go .coin{animation:coin 1.3s ease-out forwards}
+@keyframes coin{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+.chestfx .glow{opacity:0}.chestfx.go .glow{animation:glow 1.4s .3s forwards}@keyframes glow{40%{opacity:1}100%{opacity:.4}}
+.banner{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:38;background:#fff;color:var(--cink);font-weight:800;font-size:19px;padding:12px 20px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:pop .3s;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.banner.fire{background:linear-gradient(90deg,#ff7a18,#f2b43a);color:#2a1439}
+.turn{position:relative;overflow:hidden}
+.tbar{position:absolute;left:0;bottom:0;height:5px;background:currentColor;opacity:.55;width:0}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:8px 0 12px}
+.podium>div{flex:1;max-width:120px;text-align:center;display:grid;gap:2px}
+.podium .pm{font-size:28px}.podium b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium i{display:grid;place-items:center;background:#2a1439;color:var(--gold);border-radius:10px 10px 0 0;font-style:normal;font-weight:800;font-size:22px}
+.noms{display:grid;gap:8px;margin-bottom:8px}
+.nom{display:flex;gap:10px;align-items:center;background:rgba(42,20,57,.12);border-radius:12px;padding:8px 12px}
+.nom>span{font-size:28px}.nom small{display:block;font-size:13px;opacity:.8}.nom b{font-size:17px}
+</style>
+<div class="chestfx hidden" id="chestFx"></div>
 <div class="flash hidden" id="flash"></div>
 <div class="pause hidden" id="pause">Связь с комнатой прервалась<small>Скорее всего, создатель свернул сайт. Игра продолжится сама, как только он вернётся.</small></div>
 <div class="toast hidden" id="toast"></div>
@@ -277,23 +331,25 @@ function qText(q,deck){const w=wordsOf(deck)[q.rank];
   return w[0].toUpperCase()+w.slice(1)+': '+q.suits.map(s=>SUITS[s]).join(' ')+'?'}
 
 /* ---------- HOST: game logic ---------- */
-function newGame(code){return{code,st:{mode:'online',answers:'auto',deck:52,hand:4,decks:0},started:false,players:[],pile:[],turn:0,log:[],nd:1,q:null}}
+function newGame(code){return{code,st:{mode:'online',answers:'auto',deck:52,hand:4,decks:0,timer:0,theme:'violet'},fx:[],fxId:0,started:false,players:[],pile:[],turn:0,log:[],nd:1,q:null}}
 function hp(token){return G.players.find(p=>p.token===token)}
 function log(t){G.log.unshift(t);G.log=G.log.slice(0,40)}
+function fx(type,d){G.fx=G.fx||[];G.fxId=(G.fxId||0)+1;G.fx.push(Object.assign({id:G.fxId,type},d));G.fx=G.fx.slice(-12)}
+function stat(p){return p.stat||(p.stat={tk:0,ms:0,gv:0})}
 function cardName(c){const{r,s}=cardInfo(c,G.st.deck);return ranksOf(G.st.deck)[r]+SUITS[s]}
 function rankCards(p,r){return p.cards.filter(c=>cardInfo(c,G.st.deck).r===r)}
 function checkChests(p){const cnt={};p.cards.forEach(c=>{const r=cardInfo(c,G.st.deck).r;(cnt[r]=cnt[r]||[]).push(c)});
-  Object.keys(cnt).forEach(r=>{while(cnt[r].length>=4){const four=cnt[r].splice(0,4);p.cards=p.cards.filter(c=>!four.includes(c));p.chests.push(+r);log(p.name+' собирает сундучок: '+ranksOf(G.st.deck)[r]+'!')}})}
+  Object.keys(cnt).forEach(r=>{while(cnt[r].length>=4){const four=cnt[r].splice(0,4);p.cards=p.cards.filter(c=>!four.includes(c));p.chests.push(+r);log(p.name+' собирает сундучок: '+ranksOf(G.st.deck)[r]+'!');if(G.started)fx('chest',{name:p.name,tok:p.token,rank:+r})}})}
 function deal(){const st=G.st,n=G.players.length,d=st.decks||autoDecks(st,n);G.nd=d;
   G.pile=shuffle([...Array(st.deck*d).keys()]);
-  G.players.forEach(p=>{p.cards=[];p.chests=[]});
+  G.players.forEach(p=>{p.cards=[];p.chests=[];p.stat={tk:0,ms:0,gv:0}});G.streak=null;G.fx=[];
   for(let k=0;k<st.hand;k++)G.players.forEach(p=>{if(G.pile.length)p.cards.push(G.pile.pop())});
   G.players.forEach(checkChests);
   G.started=true;G.q=null;G.flash=null;G.turn=Math.floor(Math.random()*n);advance(true);G.log=[];log('Карты розданы. Первым ходит '+G.players[G.turn].name)}
 function advance(stay){const n=G.players.length;for(let i=stay?0:1;i<=n;i++){const k=(G.turn+i)%n;if(G.players[k].cards.length){G.turn=k;return}}}
 function truthOf(q){const p=hp(q.to);if(!p)return false;const have=rankCards(p,q.rank);
   return q.step===1?have.length>0:q.step===2?have.length===q.count:have.map(c=>cardInfo(c,G.st.deck).s).sort().join()===q.suits.join()}
-let qTimer=null;
+let qTimer=null,hostClock=null;
 function pose(q){clearTimeout(qTimer);G.fid=(G.fid||0)+1;
   G.flash={id:G.fid,from:hp(q.from).name,to:hp(q.to).name,step:q.step,text:qText(q,G.st.deck),ans:null,extra:''};
   const auto=G.st.answers!=='manual';
@@ -301,10 +357,11 @@ function pose(q){clearTimeout(qTimer);G.fid=(G.fid||0)+1;
 function resolve(q){clearTimeout(qTimer);const p=hp(q.to),from=hp(q.from),truth=truthOf(q);
   if(G.flash)G.flash.ans=truth;
   if(!p){G.q=null;advance();return}
-  if(!truth){G.q=null;advance();log(p.name+': нет. Ход переходит к '+G.players[G.turn].name);if(G.flash)G.flash.extra='Ход переходит к '+G.players[G.turn].name;return}
+  if(!truth){if(from)stat(from).ms++;G.streak=null;G.q=null;advance();log(p.name+': нет. Ход переходит к '+G.players[G.turn].name);if(G.flash)G.flash.extra='Ход переходит к '+G.players[G.turn].name;return}
   if(q.step<3){q.wait='from';log(p.name+': да');return}
   const have=rankCards(p,q.rank);
-  p.cards=p.cards.filter(c=>!have.includes(c));if(from){from.cards.push(...have);log(p.name+': да! '+from.name+' забирает '+have.map(cardName).join(' '));if(G.flash)G.flash.extra=from.name+' забирает '+have.map(cardName).join(' ');checkChests(from);sendTo(from.token,{t:'got',from:p.name,cards:have})}
+  p.cards=p.cards.filter(c=>!have.includes(c));if(from){from.cards.push(...have);stat(from).tk++;stat(p).gv+=have.length;fx('move',{from:p.token,to:from.token,cards:have});
+    G.streak=G.streak&&G.streak.tok===from.token?{tok:from.token,n:G.streak.n+1}:{tok:from.token,n:1};if(G.streak.n>=3)fx('streak',{name:from.name,n:G.streak.n});log(p.name+': да! '+from.name+' забирает '+have.map(cardName).join(' '));if(G.flash)G.flash.extra=from.name+' забирает '+have.map(cardName).join(' ');checkChests(from);sendTo(from.token,{t:'got',from:p.name,cards:have})}
   G.q=null;if(from&&!from.cards.length)advance()}
 function handle(token,m){
   let p=hp(token);
@@ -317,10 +374,11 @@ function handle(token,m){
   if(!p)return;
   const R=ranksOf(G.st.deck),isTurn=G.players[G.turn]===p,q=G.q;
   if(m.t==='give'&&G.started&&G.st.mode==='offline'){const to=hp(m.to);if(!to||to===p)return;const cs=(m.cards||[]).filter(c=>p.cards.includes(c));if(!cs.length)return;
-    p.cards=p.cards.filter(c=>!cs.includes(c));to.cards.push(...cs);
+    p.cards=p.cards.filter(c=>!cs.includes(c));to.cards.push(...cs);stat(p).gv+=cs.length;fx('move',{from:p.token,to:to.token,cards:cs});
     log(p.name+' → '+to.name+': '+cs.map(cardName).join(' '));checkChests(to);
     sendTo(to.token,{t:'got',from:p.name,cards:cs})}
-  if(m.t==='pass'&&G.started&&(isTurn||token===me.token)){clearTimeout(qTimer);G.q=null;G.flash=null;advance();log('Ход переходит к '+G.players[G.turn].name)}
+  if(m.t==='react'&&G.started){const E=['😂','😱','👏','🤔','🔥','😭'];const now=Date.now();if(E.includes(m.e)&&now-(p.lastR||0)>700){p.lastR=now;fx('react',{e:m.e,name:p.name})}}
+  if(m.t==='pass'&&G.started&&(isTurn||token===me.token)){clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;advance();log('Ход переходит к '+G.players[G.turn].name)}
   if(G.started&&G.st.mode==='online'){
     if(m.t==='ask'&&!q&&isTurn){const to=hp(m.to),r=+m.rank;if(!to||to===p||!to.cards.length||!(r>=0&&r<R.length))return;
       G.q={from:p.token,to:to.token,step:1,rank:r,count:0,suits:[],wait:'to'};pose(G.q);log(p.name+' спрашивает '+to.name+': '+qText(G.q,G.st.deck))}
@@ -339,12 +397,14 @@ function handle(token,m){
   if(m.t==='lobby'){G.started=false;G.q=null;G.players.forEach(q=>{q.cards=[];q.chests=[]});G.pile=[];G.log=[]}
 }
 function viewFor(token){const i=G.players.findIndex(p=>p.token===token),p=G.players[i];
-  return{code:G.code,st:G.st,nd:G.nd,started:G.started,turn:G.turn,open:G.pile,log:G.log.slice(0,8),meIdx:i,q:G.q,flash:G.flash||null,
+  return{code:G.code,st:G.st,nd:G.nd,started:G.started,turn:G.turn,open:G.pile,log:G.log.slice(0,8),meIdx:i,q:G.q,flash:G.flash||null,fx:G.fx||[],tl:G.started&&G.turnEnds?Math.max(0,G.turnEnds-Date.now()):0,
     hostToken:me.token,
-    players:G.players.map(q=>({token:q.token,name:q.name,n:q.cards.length,ch:q.chests.length,online:q.token===me.token||q.online})),
+    players:G.players.map(q=>({token:q.token,name:q.name,n:q.cards.length,ch:q.chests.length,s:q.stat||{tk:0,ms:0,gv:0},online:q.token===me.token||q.online})),
     cards:p?p.cards:[],chests:p?p.chests:[]}}
 function sendTo(token,msg){if(token===me.token){onMsg(msg);return}const c=conns.get(token);if(c&&c.open)try{c.send(msg)}catch(e){}}
-function sync(){store.set('sd-host',G);G.players.forEach(p=>sendTo(p.token,{t:'state',v:viewFor(p.token)}))}
+function hostOver(){return G.players.filter(p=>p.cards.length).length<2}
+function sync(){if(G.started){const k=G.turn+'|'+(G.q?G.q.step+G.q.wait:'')+'|'+G.started;if(k!==G.tkey){G.tkey=k;G.turnEnds=G.st.timer&&!hostOver()?Date.now()+G.st.timer*1000:0}}else G.tkey='';
+  store.set('sd-host',G);G.players.forEach(p=>sendTo(p.token,{t:'state',v:viewFor(p.token)}))}
 function act(m){if(isHost){const r=handle(me.token,m);sync();return r}if(hostConn&&hostConn.open)hostConn.send(m);else toast('Нет связи с комнатой…')}
 
 /* ---------- networking ---------- */
@@ -376,7 +436,12 @@ function startHost(code,restore){isHost=true;roomCode=code;G=restore||newGame(co
   hp(me.token).name=me.name;
   store.set('sd-session',{code,host:true});
   if(G.q&&G.q.wait==='to')pose(G.q);
-  hostStarting=false;openHostPeer();startWatch();wake();render()}
+  hostStarting=false;openHostPeer();startWatch();wake();
+  clearInterval(hostClock);hostClock=setInterval(()=>{if(!G||!G.started||!G.st.timer||!G.turnEnds||hostOver())return;
+    if(Date.now()<G.turnEnds||(G.q&&G.q.wait==='to'))return;
+    const nm=G.players[G.turn].name;clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;advance();G.tkey='';
+    log('⏰ '+nm+' не успел(а). Ход переходит к '+G.players[G.turn].name);fx('timeout',{name:nm});sync()},1000);
+  render()}
 function openHostPeer(){if(hostStarting||leaving)return;hostStarting=true;
   try{peer&&peer.destroy()}catch(e){}
   setNet('',G.opened?'Восстанавливаю комнату…':'Создаю комнату…');
@@ -425,14 +490,117 @@ function onMsg(m){if(!m||typeof m!=='object')return;
   if(m.t==='got'){toast(m.from+' отдаёт тебе: '+m.cards.map(c=>vName(c)).join(' '),true)}}
 function vName(c){const d=V?V.st.deck:36,{r,s}=cardInfo(c,d);return ranksOf(d)[r]+SUITS[s]}
 
-function leave(silent){leaving=true;clearInterval(wd);roomCode='';setPause(false);hostStarting=false;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
+function leave(silent){leaving=true;clearInterval(wd);clearInterval(hostClock);lastFx=null;roomCode='';setPause(false);hostStarting=false;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
   if(isHost)store.del('sd-host');store.del('sd-session');isHost=false;G=null;V=null;sel.clear();la=null;
   ['ask','ans','giveSheet','menu'].forEach(x=>$(x).classList.add('hidden'));
   history.replaceState(null,'',location.pathname);setNet('','');setTimeout(()=>leaving=false,50);show('home');initHome()}
 function homeErr(t){const e=$('homeErr');e.textContent=t;e.classList.remove('hidden')}
 
+/* ---------- card art: Uzbek-style court cards ---------- */
+const SKIN='#f1c9a5',INK='#2b1a10';
+function faceBase(){return `<ellipse cx="30" cy="37" rx="11.5" ry="13.5" fill="${SKIN}"/><circle cx="25.5" cy="37" r="1.5" fill="${INK}"/><circle cx="34.5" cy="37" r="1.5" fill="${INK}"/><circle cx="23" cy="42" r="2.2" fill="#f2a08f" opacity=".6"/><circle cx="37" cy="42" r="2.2" fill="#f2a08f" opacity=".6"/>`}
+function artJ(c1,c2){return `<svg viewBox="0 0 60 84" aria-hidden="true">
+<path d="M6 84 Q9 57 30 55 Q51 57 54 84Z" fill="${c1}"/><path d="M19 58 L16 84M41 58 L44 84M30 66 L30 84" stroke="${c2}" stroke-width="3"/>
+<path d="M23 55 L30 66 L37 55Z" fill="#fff"/><rect x="26" y="46" width="8" height="9" fill="#e3ad87"/>
+${faceBase()}<path d="M18.5 33 Q19 26 30 25.5 Q41 26 41.5 33 Q36 29 30 29.5 Q24 29 18.5 33Z" fill="${INK}"/>
+<path d="M17 28 L19 13 Q30 9 41 13 L43 28 Q30 24.5 17 28Z" fill="#161616"/>
+<path d="M23 15 q3 4 0 9 q-3 -5 0 -9ZM30 13 q3 4 0 9 q-3 -5 0 -9ZM37 15 q3 4 0 9 q-3 -5 0 -9Z" fill="#fff"/>
+<path d="M26 44 Q30 47 34 44" stroke="#8a4b2f" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`}
+function artQ(c1,c2){return `<svg viewBox="0 0 60 84" aria-hidden="true">
+<path d="M5 84 Q8 56 30 54 Q52 56 55 84Z" fill="${c2}"/>
+<path d="M30 9 Q8 10 9 40 Q9 62 4 84 L14 84 Q16 60 18 44 Q18 22 30 21 Q42 22 42 44 Q44 60 46 84 L56 84 Q51 62 51 40 Q52 10 30 9Z" fill="${c1}"/>
+<path d="M30 9 Q8 10 9 40 Q9 62 4 84 L8 84 Q12 60 13 42 Q13 16 30 14Z" fill="#f2b43a" opacity=".85"/>
+<path d="M11 30 l4 4 l-4 4 l4 4 l-4 4 M49 30 l-4 4 l4 4 l-4 4 l4 4" stroke="#fff" stroke-width="1.6" fill="none"/>
+<path d="M22 50 Q20 66 23 76 M38 50 Q40 66 37 76" stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+${faceBase()}<path d="M18.5 31 Q20 23.5 30 23.5 Q40 23.5 41.5 31 Q36 27 30 27.5 Q24 27 18.5 31Z" fill="${INK}"/>
+<path d="M19 27.5 Q30 22 41 27.5" stroke="#f2b43a" stroke-width="2.4" fill="none"/>
+<circle cx="24" cy="29.5" r="1.3" fill="#f2b43a"/><circle cx="30" cy="28.5" r="1.5" fill="#f2b43a"/><circle cx="36" cy="29.5" r="1.3" fill="#f2b43a"/>
+<circle cx="18.6" cy="42" r="1.7" fill="#f2b43a"/><circle cx="41.4" cy="42" r="1.7" fill="#f2b43a"/>
+<path d="M26.5 44 Q30 46.5 33.5 44" stroke="#c0392b" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`}
+function artK(c1,c2){return `<svg viewBox="0 0 60 84" aria-hidden="true">
+<path d="M4 84 Q7 55 30 53 Q53 55 56 84Z" fill="${c1}"/>
+<path d="M14 60 L11 84M22 56 L20 84M38 56 L40 84M46 60 L49 84" stroke="${c2}" stroke-width="3"/><path d="M30 56 L30 84" stroke="#f2b43a" stroke-width="3"/>
+<rect x="9" y="70" width="42" height="5" fill="#f2b43a"/>
+<rect x="26" y="45" width="8" height="8" fill="#e3ad87"/>
+${faceBase()}
+<path d="M18.5 41 Q18 58 30 60 Q42 58 41.5 41 Q38 47 34 46 Q30 48 26 46 Q22 47 18.5 41Z" fill="#3b3b3b"/>
+<path d="M25.5 45 Q30 43.5 34.5 45" stroke="#3b3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<path d="M27 49 Q30 50.5 33 49" stroke="#c47a5a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+<ellipse cx="30" cy="22" rx="17" ry="10" fill="#fff"/><path d="M14 24 Q30 14 46 22 M15 19 Q30 28 45 18 M17 15 Q30 22 43 13" stroke="#d6d0dc" stroke-width="1.6" fill="none"/>
+<path d="M13 27 Q30 31 47 27 Q47 24 46 23 Q30 27 14 23 Q13 25 13 27Z" fill="#ece6f0"/>
+<circle cx="30" cy="16" r="3" fill="${c2}" stroke="#f2b43a" stroke-width="1.5"/><path d="M30 13 L31.5 6 L28.5 6Z" fill="#fff" stroke="#d6d0dc" stroke-width=".8"/></svg>`}
+function courtArt(r,s,R){const red=RED[s],c1=red?'#c8102e':'#1b2a6b',c2=red?'#2a9d8f':'#e85d75';const L=R[r];
+  if(L==='В')return artJ(c1,c2);if(L==='Д')return artQ(c1,c2);if(L==='К')return artK(c1,c2);return ''}
+
+/* ---------- sound & vibration ---------- */
+let AC=null,muted=!!store.get('sd-mute'),backStyle=store.get('sd-back')||'chest',lastFx=null,wasMine=false;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+document.addEventListener('pointerdown',()=>{ac()},{passive:true});
+function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a||muted)return;try{const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.16,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05)}catch(e){}}
+const SFX={yes:()=>{tone(660,0,.12,'triangle');tone(990,.11,.2,'triangle')},no:()=>{tone(200,0,.35,'sawtooth',.07,120);tone(150,.02,.35,'square',.04,100)},
+  chest:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.3,'triangle',.14)),turn:()=>{tone(880,0,.14);tone(1320,.12,.22)},
+  pop:()=>tone(900,0,.07,'square',.04,1400),whoosh:()=>tone(300,0,.35,'sine',.08,1100),fire:()=>[440,554,659,880].forEach((f,i)=>tone(f,i*.06,.18,'sawtooth',.05)),tick:()=>tone(520,0,.08,'square',.05)};
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+/* ---------- fan layout ---------- */
+function layoutHand(){const h=$('hand'),cs=[...h.querySelectorAll('.card')];if(!cs.length){h.style.height='';return}
+  const W=h.clientWidth-28,n=cs.length,cw=Math.max(58,Math.min(96,W/4.2)),ch=cw*1.4;
+  const per=Math.max(4,Math.min(n,Math.floor((W-cw)/(cw*.36))+1,10)),rows=Math.ceil(n/per);
+  h.style.setProperty('--cw',cw+'px');
+  cs.forEach((el,i)=>{const row=Math.floor(i/per),k=Math.min(per,n-row*per),j=i-row*per;
+    const step=k>1?Math.min(cw*.82,(W-cw-8)/(k-1)):0,x0=14+(W-((k-1)*step+cw))/2,mid=(k-1)/2,off=j-mid,rel=mid?off/mid:0;
+    el.style.left=(x0+j*step)+'px';el.style.top=(row*(ch*.78)+18+rel*rel*12)+'px';
+    el.style.width=cw+'px';el.style.height=ch+'px';el.style.setProperty('--a',(off*Math.min(4.5,34/k))+'deg');el.style.zIndex=i+1});
+  h.style.height=(rows-1)*(ch*.78)+ch+40+'px'}
+window.addEventListener('resize',()=>{if(V&&V.started)layoutHand()});
+
+/* ---------- effects ---------- */
+function elFor(tok){if(tok===me.token)return $('hand');return [...document.querySelectorAll('.pl')].find(x=>x.dataset.tok===tok)}
+function miniFace(c){const d=V.st.deck,{r,s}=cardInfo(c,d);return `<span class="${RED[s]?'r':''}">${ranksOf(d)[r]}<br>${SUITS[s]}</span>`}
+function flyCards(f){const src=elFor(f.from),dst=elFor(f.to);if(!src||!dst)return;const a=src.getBoundingClientRect(),b=dst.getBoundingClientRect();
+  const face=f.from===me.token||f.to===me.token;
+  f.cards.forEach((c,i)=>{const el=document.createElement('div');el.className='flyc'+(face?'':' back back-'+backStyle);if(face)el.innerHTML=miniFace(c);document.body.appendChild(el);
+    const x0=a.left+a.width/2-22,y0=a.top+Math.min(a.height,80)/2-31,x1=b.left+b.width/2-22,y1=b.top+Math.min(b.height,120)/2-31;
+    if(!el.animate){el.remove();return}
+    const an=el.animate([{transform:`translate(${x0}px,${y0}px) scale(.7) rotate(-12deg)`,opacity:0},{transform:`translate(${(x0+x1)/2}px,${Math.min(y0,y1)-70}px) scale(1.2) rotate(10deg)`,opacity:1,offset:.5},{transform:`translate(${x1}px,${y1}px) scale(.8) rotate(0deg)`,opacity:.2}],{duration:900,delay:i*140,easing:'cubic-bezier(.3,.7,.4,1)',fill:'both'});
+    an.onfinish=()=>el.remove()});
+  SFX.whoosh()}
+function showChest(f){const el=$('chestFx'),w=wordsOf(V.st.deck)[f.rank]||'';
+  const coins=[...Array(10)].map((_,i)=>{const a=-Math.PI*(.15+.7*i/9),r=60+(i%3)*18;return `<circle class="coin" cx="80" cy="62" r="${5+(i%2)*2}" fill="${i%3?'#f2b43a':'#ffe07a'}" stroke="#a8700f" stroke-width="1.5" style="--dx:${(Math.cos(a)*r).toFixed(1)}px;--dy:${(Math.sin(a)*r).toFixed(1)}px;animation-delay:${.35+i*.04}s"/>`}).join('');
+  el.innerHTML=`<div><svg viewBox="0 0 160 140" width="190" aria-hidden="true"><ellipse class="glow" cx="80" cy="62" rx="46" ry="12" fill="#fff6c8"/>${coins}
+    <rect x="20" y="62" width="120" height="66" rx="8" fill="#c98a1c" stroke="#7a4d0a" stroke-width="5"/><rect x="20" y="88" width="120" height="8" fill="#7a4d0a"/><rect x="70" y="80" width="20" height="24" rx="4" fill="#3a1d4f"/>
+    <path class="lid" d="M20 64 Q20 24 80 24 Q140 24 140 64Z" fill="#f2b43a" stroke="#7a4d0a" stroke-width="5"/></svg>
+    <b>${esc(f.name)}</b><span>собирает сундучок: ${esc(w)}!</span></div>`;
+  el.classList.remove('hidden');el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
+  SFX.chest();if(f.tok===me.token)buzz([90,50,90,50,220]);
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),2900)}
+function floatReact(f){const el=document.createElement('div');el.className='float';el.style.left=(8+Math.random()*72)+'%';
+  el.innerHTML=`<span>${esc(f.e)}</span><small>${esc(f.name)}</small>`;document.body.appendChild(el);SFX.pop();setTimeout(()=>el.remove(),2600)}
+function banner(t,cls){const el=document.createElement('div');el.className='banner '+(cls||'');el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)}
+function processFx(){const list=V.fx||[],max=list.reduce((m,f)=>Math.max(m,f.id),0);
+  if(lastFx===null||max<lastFx){lastFx=max;return}
+  list.filter(f=>f.id>lastFx).forEach(f=>{
+    if(f.type==='move')flyCards(f);
+    if(f.type==='chest')setTimeout(()=>showChest(f),V.st.mode==='online'?1100:200);
+    if(f.type==='react')floatReact(f);
+    if(f.type==='streak')setTimeout(()=>{banner('🔥 '+f.name+' в ударе! '+f.n+' подряд','fire');SFX.fire()},1300);
+    if(f.type==='timeout'){banner('⏰ '+f.name+': время вышло');SFX.no()}});
+  lastFx=max}
+
+/* ---------- results ---------- */
+function resultsHTML(){const P=V.players,rank=[...P].sort((a,b)=>b.ch-a.ch),top=rank.slice(0,3),maxc=Math.max(1,top[0]?top[0].ch:1);
+  const order=[top[1],top[0],top[2]].filter(Boolean),medal=p=>p===top[0]?'🥇':p===top[1]?'🥈':'🥉';
+  const pod='<div class="podium">'+order.map(p=>`<div><span class="pm">${medal(p)}</span><b>${esc(p.name)}</b><i style="height:${30+70*p.ch/maxc}px">${p.ch}</i></div>`).join('')+'</div>';
+  const best=(f,min)=>{const s=[...P].sort((a,b)=>f(b)-f(a))[0];return s&&f(s)>=min?s:null};
+  const noms=[['🎯','Самый меткий',best(p=>p.s.tk,1),p=>'угадал(а) '+p.s.tk+' раз'],['🙈','Главный неудачник',best(p=>p.s.ms,1),p=>'промахов: '+p.s.ms],['🎁','Самый щедрый',best(p=>p.s.gv,1),p=>'отдал(а) карт: '+p.s.gv]]
+    .filter(n=>n[2]).map(n=>`<div class="nom"><span>${n[0]}</span><div><small>${n[1]}</small><b>${esc(n[2].name)}</b><small>${n[3](n[2])}</small></div></div>`).join('');
+  const rest=rank.slice(3);
+  return '<h3>Игра окончена!</h3>'+pod+(noms?'<div class="noms">'+noms+'</div>':'')+(rest.length?'<ol start="4">'+rest.map(p=>`<li>${esc(p.name)} — ${p.ch}</li>`).join('')+'</ol>':'')+(isHost?'<button class="gold big" id="againBtn" style="margin-top:12px">Сыграть ещё раз</button>':'')}
+
 /* ---------- render ---------- */
 function render(){if(isHost&&G)V=viewFor(me.token);if(!V)return;
+  document.body.dataset.table=V.st.theme||'violet';
   if(!V.started){renderLobby();show('lobby')}else{renderGame();show('game')}}
 
 function seg(el,opts,cur,lab,fn){el.innerHTML=opts.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${lab(v)}</button>`).join('');
@@ -448,6 +616,8 @@ function renderLobby(){
     $('modeInfo').textContent=st.mode==='online'?'Вопросы задаются в приложении, вопрос и ответ крупно видят все, карты переходят сами.':'Спрашиваете вслух, карты отдаёте кнопкой «Отдать».';
     $('ansWrap').classList.toggle('hidden',st.mode!=='online');
     seg($('sAns'),['auto','manual'],st.answers||'auto',v=>v==='auto'?'Автоматически':'Отвечают сами',v=>set({answers:v}));
+    seg($('sTheme'),['violet','felt','winter'],st.theme||'violet',v=>({violet:'Классика',felt:'Сукно',winter:'Новый год'})[v],v=>set({theme:v}));
+    seg($('sTimer'),[0,30,60],st.timer||0,v=>v?v+' сек':'Нет',v=>set({timer:+v}));
     seg($('sDeck'),[36,52],st.deck,v=>v+' карт',v=>set({deck:+v}));
     seg($('sHand'),[4,5,6],st.hand,v=>v,v=>set({hand:+v}));
     seg($('sDecks'),[0,1,2,3,4],st.decks,v=>v?String(v):'Авто ('+auto+')',v=>set({decks:+v}));
@@ -461,10 +631,12 @@ function nameOf(t){const p=V.players.find(p=>p.token===t);return p?p.name:'?'}
 
 function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=V.meIdx===V.turn,online=V.st.mode==='online',q=V.q;
   const over=V.players.filter(p=>p.n>0).length<2;
-  $('over').classList.toggle('hidden',!over);
-  if(over){const rank=[...V.players].sort((a,b)=>b.ch-a.ch);$('over').innerHTML='<h3>Игра окончена!</h3><ol>'+rank.map(p=>`<li>${esc(p.name)} — ${p.ch}</li>`).join('')+'</ol>'}
+  $('over').classList.toggle('hidden',!over);['turn','qban'].forEach(x=>over&&$(x).classList.add('hidden'));$('turn').classList.toggle('hidden',over);document.querySelector('#game .actions').classList.toggle('hidden',over);
+  if(over){const k=JSON.stringify(V.players.map(p=>[p.name,p.ch,p.s]));if($('over').dataset.k!==k){$('over').dataset.k=k;$('over').innerHTML=resultsHTML();const ab=$('againBtn');if(ab)ab.onclick=()=>act({t:'start'})}}else $('over').dataset.k='';
   $('turn').className='turn'+(mine?' mine':'');
-  $('turn').innerHTML=cur?(mine?'<b>Твой ход</b>':`<span>Ходит <b>${esc(cur.name)}</b></span>`)+'<span style="opacity:.8">'+(online?'онлайн':'оффлайн')+'</span>':'';
+  $('turn').innerHTML=cur?(mine?'<b>Твой ход</b>':`<span>Ходит <b>${esc(cur.name)}</b></span>`)+'<span style="opacity:.8">'+(online?'онлайн':'оффлайн')+'</span><i class="tbar" id="tbar"></i>':'';
+  const tb=$('tbar');if(tb){const tot=(V.st.timer||0)*1000;if(tot&&V.tl&&!over&&!(q&&q.wait==='to')){tb.style.transition='none';tb.style.width=(100*V.tl/tot)+'%';void tb.offsetWidth;tb.style.transition='width '+V.tl+'ms linear';tb.style.width='0%'}else tb.style.display='none'}
+  if(mine&&!wasMine&&!over){SFX.turn();buzz([70,50,70])}wasMine=mine&&!over;
   /* question banner */
   const qb=$('qban');
   if(q){qb.classList.remove('hidden');
@@ -473,14 +645,15 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
     qb.innerHTML=`<div><small>${who} · вопрос ${q.step} из 3</small><br><b>${esc(qText(q,d))}</b><br><small>${status}</small></div>`+((q.from===me.token||isHost)?'<button id="qCancel">Отменить</button>':'');
     const cb=$('qCancel');if(cb)cb.onclick=()=>act({t:'cancelq'})}
   else qb.classList.add('hidden');
-  $('players').innerHTML=V.players.map((p,i)=>`<div class="pl ${i===V.turn?'now':''} ${p.online?'':'off'}"><b>${esc(p.name)}${p.token===me.token?' (ты)':''}</b><small>🂠 ${p.n} · сундучков ${p.ch}</small></div>`).join('');
+  $('players').innerHTML=V.players.map((p,i)=>`<div class="pl" data-tok="${esc(p.token)}"><div class="${i===V.turn?'now':''} ${p.online?'':'off'}"><b>${esc(p.name)}${p.token===me.token?' (ты)':''}</b><small>🂠 ${p.n} · сундучков ${p.ch}</small></div></div>`).join('');
   $('myChests').innerHTML='<span class="mut" style="font-size:14px;margin-right:4px">Мои сундучки: '+V.chests.length+'</span>'+V.chests.map(r=>`<span class="chip">${R[r]}</span>`).join('');
   const cards=sortCards(V.cards,d);
   [...sel].forEach(c=>{if(!V.cards.includes(c))sel.delete(c)});
-  const hlRank=q&&q.to===me.token?q.rank:-1;
-  $('hand').innerHTML=cards.length?cards.map(c=>{const{r,s}=cardInfo(c,d);
-    const cls=flipped?'back':((RED[s]?'r ':'')+(sel.has(c)?'sel ':'')+(r===hlRank?'hl ':''));
-    return `<button class="card ${cls} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${flipped?'карта рубашкой вверх':R[r]+' '+SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${SUITS[s]}</span></button>`}).join(''):'<div class="empty">Карт нет</div>';
+  const hlRank=q&&q.to===me.token?q.rank:-1,cnt={};V.cards.forEach(c=>{const r=cardInfo(c,d).r;cnt[r]=(cnt[r]||0)+1});
+  $('hand').innerHTML=cards.length?cards.map(c=>{const{r,s}=cardInfo(c,d),art=courtArt(r,s,R);
+    const cls=flipped?'back back-'+backStyle:((RED[s]?'r ':'')+(sel.has(c)?'sel ':'')+(r===hlRank?'hl ':'')+(cnt[r]%4===3?'near ':'')+(art?'court ':''));
+    return `<button class="card ${cls} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${flipped?'карта рубашкой вверх':R[r]+' '+SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${art||SUITS[s]}</span></button>`}).join(''):'<div class="empty">Карт нет</div>';
+  layoutHand();
   lastCards=new Set(V.cards);
   $('hideBtn').textContent=flipped?'Открыть карты':'Скрыть карты';
   /* actions */
@@ -494,7 +667,9 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   $('open').innerHTML=`<h4>Открытые карты · ${V.open.length}</h4>`+(V.open.length?'<div class="og">'+sortCards(V.open,d).map(c=>mini(c,d)).join('')+'</div>':'<span class="mut" style="font-size:14px">Все карты розданы</span>');
   $('log').innerHTML=V.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>Здесь будет история ходов</div>';
   document.querySelectorAll('.hostonly').forEach(b=>b.classList.toggle('hidden',!isHost));
-  renderAsk();renderAns();renderFlash()}
+  $('reacts').innerHTML=['😂','😱','👏','🤔','🔥','😭'].map(e=>`<button data-e="${e}" aria-label="Реакция ${e}">${e}</button>`).join('');
+  $('muteBtn').textContent=muted?'🔇':'🔊';
+  renderAsk();renderAns();renderFlash();processFx()}
 
 /* asker sheet: choose player → rank; then count; then suits */
 function myRankCount(r,s){return V.cards.filter(c=>{const x=cardInfo(c,V.st.deck);return x.r===r&&(s===undefined||x.s===s)}).length}
@@ -539,7 +714,7 @@ function renderFlash(){const f=V.flash,el=$('flash');
   el.innerHTML=`<div><small>${esc(f.from)} → ${esc(f.to)} · вопрос ${f.step} из 3</small><div class="fq">${esc(f.text)}</div>`+
     (f.ans===null?'<div class="fw">…</div>':`<div class="fa ${f.ans?'y':'n'}">${f.ans?'ДА!':'НЕТ'}</div>`+(f.extra?`<small>${esc(f.extra)}</small>`:''))+'</div>';
   el.classList.remove('hidden');clearTimeout(flashT);
-  if(f.ans!==null)flashT=setTimeout(()=>el.classList.add('hidden'),2600)}
+  if(f.ans!==null){flashT=setTimeout(()=>el.classList.add('hidden'),2600);(f.ans?SFX.yes:SFX.no)()}else SFX.tick()}
 
 /* answerer modal */
 function renderAns(){const q=V.q,sh=$('ans');
@@ -566,9 +741,13 @@ $('give').onclick=()=>{if(!sel.size)return;$('giveTitle').textContent='Кому 
   $('giveSheet').classList.remove('hidden')};
 $('giveList').onclick=e=>{const b=e.target.closest('button');if(!b)return;act({t:'give',to:b.dataset.t,cards:[...sel]});sel.clear();$('giveSheet').classList.add('hidden')};
 $('next').onclick=()=>act({t:'pass'});
+$('reacts').onclick=e=>{const b=e.target.closest('button');if(b)act({t:'react',e:b.dataset.e})};
+$('muteBtn').onclick=()=>{muted=!muted;store.set('sd-mute',muted);$('muteBtn').textContent=muted?'🔇':'🔊';if(!muted)SFX.pop()};
+const BACKS={chest:'Золотой сундук',ikat:'Атлас',stars:'Ночное небо'};
+$('mBack').onclick=()=>{const k=Object.keys(BACKS);backStyle=k[(k.indexOf(backStyle)+1)%k.length];store.set('sd-back',backStyle);$('mBack').textContent='Рубашка карт: '+BACKS[backStyle];renderGame()};
 $('askBtn').onclick=()=>{la={step:'who'};renderAsk()};
 $('hideBtn').onclick=()=>{flipped=!flipped;sel.clear();renderGame()};
-$('menuBtn').onclick=()=>{$('menuInfo').textContent=`Комната ${V.code} · ${V.st.mode==='online'?'онлайн':'оффлайн'} · колод: ${V.nd} по ${V.st.deck} карт · по ${V.st.hand} на руку`;$('menu').classList.remove('hidden')};
+$('menuBtn').onclick=()=>{$('mBack').textContent='Рубашка карт: '+({chest:'Золотой сундук',ikat:'Атлас',stars:'Ночное небо'})[backStyle];$('menuInfo').textContent=`Комната ${V.code} · ${V.st.mode==='online'?'онлайн':'оффлайн'} · колод: ${V.nd} по ${V.st.deck} карт · по ${V.st.hand} на руку`;$('menu').classList.remove('hidden')};
 $('mPass').onclick=()=>{act({t:'pass'});$('menu').classList.add('hidden')};
 $('mRedeal').onclick=()=>{act({t:'start'});$('menu').classList.add('hidden')};
 $('mLobby').onclick=()=>{act({t:'lobby'});$('menu').classList.add('hidden')};

@@ -70,7 +70,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <details>
     <summary>Правила коротко</summary>
     <ol>
-      <li>Всем раздают по 4 карты (можно 5–6). Оставшиеся карты лежат открыто — их видят все, добирать их нельзя.</li>
+      <li>Все карты раздаются поровну. Те, что не делятся поровну, лежат открыто — их видят все, добирать их нельзя.</li>
       <li>В свой ход спрашиваешь любого игрока о любом достоинстве: «У тебя есть короли?»</li>
       <li>Если есть — угадываешь, сколько их, а потом их масти. Угадал всё — забираешь карты и ходишь снова. Ошибся на любом шаге — ход переходит к следующему.</li>
       <li>Четыре карты одного достоинства — сундучок, он выкладывается сам.</li>
@@ -344,7 +344,8 @@ const wordsOf=deck=>deck===36?W36:W52;
 function cardInfo(c,deck){const x=c%deck;return{r:x>>2,s:x&3}}
 function rndCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function autoDecks(st,n){return Math.max(1,Math.ceil(Math.max(n,2)*st.hand*1.6/st.deck))}
+function autoDecks(st,n){return Math.max(1,Math.ceil(Math.max(n,2)*(st.hand||5)*(st.hand?1.6:1)/st.deck))}
+function perHand(st,n,total){return st.hand||Math.floor(total/Math.max(n,1))}
 function roomLink(){return location.origin+location.pathname+'?room='+roomCode}
 function setNet(state,txt){$('net').className=state;$('netTxt').textContent=txt}
 function toast(t,g){const el=$('toast');el.textContent=t;el.className='toast'+(g?' g':'');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hidden'),3500)}
@@ -356,7 +357,7 @@ function qText(q,deck){const w=wordsOf(deck)[q.rank];
   return w[0].toUpperCase()+w.slice(1)+': '+q.suits.map(s=>SUITS[s]).join(' ')+'?'}
 
 /* ---------- HOST: game logic ---------- */
-function newGame(code){return{code,st:{mode:'online',answers:'auto',deck:52,hand:4,decks:0,timer:0,theme:'violet'},fx:[],fxId:0,started:false,players:[],pile:[],turn:0,log:[],nd:1,q:null}}
+function newGame(code){return{code,st:{mode:'online',answers:'auto',deck:52,hand:0,decks:0,timer:0,theme:'violet'},fx:[],fxId:0,started:false,players:[],pile:[],turn:0,log:[],nd:1,q:null}}
 function hp(token){return G.players.find(p=>p.token===token)}
 function log(t){G.log.unshift(t);G.log=G.log.slice(0,40)}
 function fx(type,d){G.fx=G.fx||[];G.fxId=(G.fxId||0)+1;G.fx.push(Object.assign({id:G.fxId,type},d));G.fx=G.fx.slice(-12)}
@@ -368,7 +369,8 @@ function checkChests(p){const cnt={};p.cards.forEach(c=>{const r=cardInfo(c,G.st
 function deal(){const st=G.st,n=G.players.length,d=st.decks||autoDecks(st,n);G.nd=d;
   G.pile=shuffle([...Array(st.deck*d).keys()]);
   G.players.forEach(p=>{p.cards=[];p.chests=[];p.stat={tk:0,ms:0,gv:0}});G.streak=null;G.fx=[];
-  for(let k=0;k<st.hand;k++)G.players.forEach(p=>{if(G.pile.length)p.cards.push(G.pile.pop())});
+  const per=perHand(st,n,G.pile.length);G.per=per;
+  for(let k=0;k<per;k++)G.players.forEach(p=>{if(G.pile.length)p.cards.push(G.pile.pop())});
   G.players.forEach(checkChests);
   G.started=true;G.q=null;G.flash=null;G.turn=Math.floor(Math.random()*n);advance(true);G.log=[];log('Карты розданы. Первым ходит '+G.players[G.turn].name)}
 function advance(stay){const n=G.players.length;for(let i=stay?0:1;i<=n;i++){const k=(G.turn+i)%n;if(G.players[k].cards.length){G.turn=k;return}}}
@@ -394,7 +396,7 @@ function handle(token,m){
     if(p){p.name=name;p.online=true}
     else{if(G.players.length>=MAXP)return{err:'В комнате уже '+MAXP+' игроков'};
       p={token,name,cards:[],chests:[],online:true};G.players.push(p);
-      if(G.started){for(let k=0;k<G.st.hand&&G.pile.length;k++)p.cards.push(G.pile.pop());checkChests(p);log(name+' присоединяется к игре')}}
+      if(G.started){for(let k=0;k<(G.st.hand||4)&&G.pile.length;k++)p.cards.push(G.pile.pop());checkChests(p);log(name+' присоединяется к игре')}}
     return}
   if(!p)return;
   const R=ranksOf(G.st.deck),isTurn=G.players[G.turn]===p,q=G.q;
@@ -427,7 +429,7 @@ function handle(token,m){
   if(m.t==='lobby'){G.started=false;G.q=null;G.players.forEach(q=>{q.cards=[];q.chests=[]});G.pile=[];G.log=[]}
 }
 function viewFor(token){const i=G.players.findIndex(p=>p.token===token),p=G.players[i];
-  return{code:G.code,st:G.st,nd:G.nd,started:G.started,turn:G.turn,open:G.pile,log:G.log.slice(0,8),meIdx:i,q:G.q,flash:G.flash||null,fx:G.fx||[],tl:G.started&&G.turnEnds?Math.max(0,G.turnEnds-Date.now()):0,
+  return{code:G.code,st:G.st,nd:G.nd,per:G.per,started:G.started,turn:G.turn,open:G.pile,log:G.log.slice(0,8),meIdx:i,q:G.q,flash:G.flash||null,fx:G.fx||[],tl:G.started&&G.turnEnds?Math.max(0,G.turnEnds-Date.now()):0,
     hostToken:me.token,
     players:G.players.map(q=>({token:q.token,name:q.name,n:q.cards.length,ch:q.chests.length,s:q.stat||{tk:0,ms:0,gv:0},online:q.token===me.token||q.online})),
     cards:p?p.cards:[],chests:p?p.chests:[]}}
@@ -575,11 +577,11 @@ function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
 /* ---------- fan layout ---------- */
 function layoutHand(){const h=$('hand'),cs=[...h.querySelectorAll('.card')];if(!cs.length){h.style.height='';return}if(h.clientWidth<100){requestAnimationFrame(layoutHand);return}
-  const W=h.clientWidth-28,n=cs.length,cw=Math.max(58,Math.min(96,W/4.2)),ch=cw*1.4;
+  const W=h.clientWidth-44,n=cs.length,cw=Math.max(58,Math.min(96,W/4.2)),ch=cw*1.4;
   const per=Math.max(4,Math.min(n,Math.floor((W-cw)/(cw*.36))+1,10)),rows=Math.ceil(n/per);
   h.style.setProperty('--cw',cw+'px');
   cs.forEach((el,i)=>{const row=Math.floor(i/per),k=Math.min(per,n-row*per),j=i-row*per;
-    const step=k>1?Math.min(cw*.82,(W-cw-8)/(k-1)):0,x0=14+(W-((k-1)*step+cw))/2,mid=(k-1)/2,off=j-mid,rel=mid?off/mid:0;
+    const step=k>1?Math.min(cw*.82,(W-cw-8)/(k-1)):0,x0=22+(W-((k-1)*step+cw))/2,mid=(k-1)/2,off=j-mid,rel=mid?off/mid:0;
     el.style.left=(x0+j*step)+'px';el.style.top=(row*(ch*.78)+18+rel*rel*12)+'px';
     el.style.width=cw+'px';el.style.height=ch+'px';el.style.setProperty('--a',(off*Math.min(4.5,34/k))+'deg');el.style.zIndex=i+1});
   h.style.height=(rows-1)*(ch*.78)+ch+40+'px'}
@@ -652,11 +654,11 @@ function renderLobby(){
     seg($('sTheme'),['violet','felt','winter'],st.theme||'violet',v=>({violet:'Классика',felt:'Сукно',winter:'Новый год'})[v],v=>set({theme:v}));
     seg($('sTimer'),[0,30,60],st.timer||0,v=>v?v+' сек':'Нет',v=>set({timer:+v}));
     seg($('sDeck'),[36,52],st.deck,v=>v+' карт',v=>set({deck:+v}));
-    seg($('sHand'),[4,5,6],st.hand,v=>v,v=>set({hand:+v}));
+    seg($('sHand'),[0,4,5,6],st.hand,v=>+v?v:'Все поровну',v=>set({hand:+v}));
     seg($('sDecks'),[0,1,2,3,4],st.decks,v=>v?String(v):'Авто ('+auto+')',v=>set({decks:+v}));
-    const d=st.decks||auto,total=d*st.deck,need=n*st.hand;
-    $('lDeckInfo').textContent=`Всего карт: ${total}. На руки уйдёт ${need}, открытыми останутся ${Math.max(0,total-need)}.`+(d>1?' Одинаковые карты будут повторяться.':'');
-    $('startBtn').disabled=need>total}}
+    const d=st.decks||auto,total=d*st.deck,per=perHand(st,n,total),need=n*per;
+    $('lDeckInfo').textContent=(st.hand?`Всего карт: ${total}. На руки уйдёт ${need}, открытыми останутся ${Math.max(0,total-need)}.`:`Всего карт: ${total}. Каждому по ${per}, открытыми останутся ${Math.max(0,total-need)} — те, что не делятся поровну.`)+(d>1?' Одинаковые карты будут повторяться.':'');
+    $('startBtn').disabled=need>total||per<1}}
 
 function mini(c,d){const{r,s}=cardInfo(c,d);return `<span class="mini s${s}">${ranksOf(d)[r]}${SUITS[s]}</span>`}
 function sortCards(arr,d){return [...arr].sort((a,b)=>{const x=cardInfo(a,d),y=cardInfo(b,d);return x.r-y.r||x.s-y.s||a-b})}
@@ -782,7 +784,7 @@ const BACKS={chest:'Золотой сундук',ikat:'Атлас',stars:'Ноч
 $('mBack').onclick=()=>{const k=Object.keys(BACKS);backStyle=k[(k.indexOf(backStyle)+1)%k.length];store.set('sd-back',backStyle);$('mBack').textContent='Рубашка карт: '+BACKS[backStyle];renderGame()};
 $('askBtn').onclick=()=>{la={step:'who'};renderAsk()};
 $('hideBtn').onclick=()=>{flipped=!flipped;sel.clear();renderGame()};
-$('menuBtn').onclick=()=>{$('mBack').textContent='Рубашка карт: '+({chest:'Золотой сундук',ikat:'Атлас',stars:'Ночное небо'})[backStyle];$('menuInfo').textContent=`Комната ${V.code} · ${V.st.mode==='online'?'онлайн':'оффлайн'} · колод: ${V.nd} по ${V.st.deck} карт · по ${V.st.hand} на руку`;$('menu').classList.remove('hidden')};
+$('menuBtn').onclick=()=>{$('mBack').textContent='Рубашка карт: '+({chest:'Золотой сундук',ikat:'Атлас',stars:'Ночное небо'})[backStyle];$('menuInfo').textContent=`Комната ${V.code} · ${V.st.mode==='online'?'онлайн':'оффлайн'} · колод: ${V.nd} по ${V.st.deck} карт · по ${V.per||V.st.hand} на руку`;$('menu').classList.remove('hidden')};
 $('mPass').onclick=()=>{act({t:'pass'});$('menu').classList.add('hidden')};
 $('mRedeal').onclick=()=>{act({t:'start'});$('menu').classList.add('hidden')};
 $('mLobby').onclick=()=>{act({t:'lobby'});$('menu').classList.add('hidden')};

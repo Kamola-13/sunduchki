@@ -295,6 +295,27 @@ body[data-table=winter]::before{content:"";position:fixed;inset:0;pointer-events
 .nom{display:flex;gap:10px;align-items:center;background:rgba(42,20,57,.12);border-radius:12px;padding:8px 12px}
 .nom>span{font-size:28px}.nom small{display:block;font-size:13px;opacity:.8}.nom b{font-size:17px}
 </style>
+<style>
+.s0{--sc:#2b3245}.s1{--sc:#e5383b}.s2{--sc:#2f6fed}.s3{--sc:#1f9d55}
+.hand .card{background:linear-gradient(165deg,#fff 55%,color-mix(in srgb,var(--sc) 9%,#fff));color:var(--sc);border:1px solid rgba(20,10,30,.08);border-radius:calc(var(--cw)*.15);
+  box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 22px -6px rgba(10,4,20,.55);padding:0;overflow:hidden;font-family:Rubik,system-ui,sans-serif}
+.hand .card .t{position:absolute;left:calc(var(--cw)*.09);top:calc(var(--cw)*.08);font-weight:800;font-size:calc(var(--cw)*.27);letter-spacing:-.03em;line-height:.95;text-align:center}
+.hand .card .t small{display:block;font-size:calc(var(--cw)*.2);font-weight:500;margin-top:2px}
+.hand .card .t.b{left:auto;top:auto;right:calc(var(--cw)*.09);bottom:calc(var(--cw)*.08);transform:rotate(180deg)}
+.hand .card .c{inset:0;display:grid;place-items:center}
+.hand .card .pip{display:grid;place-items:center;width:calc(var(--cw)*.6);height:calc(var(--cw)*.6);border-radius:50%;background:color-mix(in srgb,var(--sc) 11%,#fff);font-size:calc(var(--cw)*.42);line-height:1}
+.hand .card .ava{width:calc(var(--cw)*.66);height:calc(var(--cw)*.66);border-radius:50%;overflow:hidden;background:color-mix(in srgb,var(--sc) 16%,#fff);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sc) 35%,#fff);display:block}
+.hand .card .ava svg{width:100%;height:118%;margin-top:4%;display:block}
+.hand .card.court .c{inset:0;place-items:center}
+.hand .card.back{border:calc(var(--cw)*.05) solid #fff}
+.hand .card.back span{display:none}
+.hand .card.sel{box-shadow:0 0 0 3px var(--gold),0 14px 24px -6px rgba(10,4,20,.6)}
+.hand .card.hl{box-shadow:0 0 0 3px var(--ok),0 10px 22px -6px rgba(10,4,20,.55)}
+.hand .card.near{box-shadow:0 0 0 3px var(--gold),0 0 20px 3px rgba(242,180,58,.7)}
+.mini{color:var(--sc);border-radius:8px;padding:3px 8px}
+.flyc{border-radius:9px}.flyc span{color:var(--sc)}
+.pickg button.s0,.pickg button.s1,.pickg button.s2,.pickg button.s3{color:var(--sc)}
+</style>
 <div class="chestfx hidden" id="chestFx"></div>
 <div class="flash hidden" id="flash"></div>
 <div class="pause hidden" id="pause">Связь с комнатой прервалась<small>Скорее всего, создатель свернул сайт. Игра продолжится сама, как только он вернётся.</small></div>
@@ -538,7 +559,7 @@ ${faceBase()}
 <ellipse cx="30" cy="22" rx="17" ry="10" fill="#fff"/><path d="M14 24 Q30 14 46 22 M15 19 Q30 28 45 18 M17 15 Q30 22 43 13" stroke="#d6d0dc" stroke-width="1.6" fill="none"/>
 <path d="M13 27 Q30 31 47 27 Q47 24 46 23 Q30 27 14 23 Q13 25 13 27Z" fill="#ece6f0"/>
 <circle cx="30" cy="16" r="3" fill="${c2}" stroke="#f2b43a" stroke-width="1.5"/><path d="M30 13 L31.5 6 L28.5 6Z" fill="#fff" stroke="#d6d0dc" stroke-width=".8"/></svg>`}
-function courtArt(r,s,R){const red=RED[s],c1=red?'#c8102e':'#1b2a6b',c2=red?'#2a9d8f':'#e85d75';const L=R[r];
+function courtArt(r,s,R){const P=[['#2b3245','#f2b43a'],['#e5383b','#f2b43a'],['#2f6fed','#f2b43a'],['#1f9d55','#f2b43a']],c1=P[s][0],c2=P[s][1];const L=R[r];
   if(L==='В')return artJ(c1,c2);if(L==='Д')return artQ(c1,c2);if(L==='К')return artK(c1,c2);return ''}
 
 /* ---------- sound & vibration ---------- */
@@ -553,7 +574,7 @@ const SFX={yes:()=>{tone(660,0,.12,'triangle');tone(990,.11,.2,'triangle')},no:(
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
 /* ---------- fan layout ---------- */
-function layoutHand(){const h=$('hand'),cs=[...h.querySelectorAll('.card')];if(!cs.length){h.style.height='';return}
+function layoutHand(){const h=$('hand'),cs=[...h.querySelectorAll('.card')];if(!cs.length){h.style.height='';return}if(h.clientWidth<100){requestAnimationFrame(layoutHand);return}
   const W=h.clientWidth-28,n=cs.length,cw=Math.max(58,Math.min(96,W/4.2)),ch=cw*1.4;
   const per=Math.max(4,Math.min(n,Math.floor((W-cw)/(cw*.36))+1,10)),rows=Math.ceil(n/per);
   h.style.setProperty('--cw',cw+'px');
@@ -563,10 +584,11 @@ function layoutHand(){const h=$('hand'),cs=[...h.querySelectorAll('.card')];if(!
     el.style.width=cw+'px';el.style.height=ch+'px';el.style.setProperty('--a',(off*Math.min(4.5,34/k))+'deg');el.style.zIndex=i+1});
   h.style.height=(rows-1)*(ch*.78)+ch+40+'px'}
 window.addEventListener('resize',()=>{if(V&&V.started)layoutHand()});
+try{document.fonts.ready.then(()=>{if(V&&V.started)layoutHand()})}catch(e){}
 
 /* ---------- effects ---------- */
 function elFor(tok){if(tok===me.token)return $('hand');return [...document.querySelectorAll('.pl')].find(x=>x.dataset.tok===tok)}
-function miniFace(c){const d=V.st.deck,{r,s}=cardInfo(c,d);return `<span class="${RED[s]?'r':''}">${ranksOf(d)[r]}<br>${SUITS[s]}</span>`}
+function miniFace(c){const d=V.st.deck,{r,s}=cardInfo(c,d);return `<span class="s${s}">${ranksOf(d)[r]}<br>${SUITS[s]}</span>`}
 function flyCards(f){const src=elFor(f.from),dst=elFor(f.to);if(!src||!dst)return;const a=src.getBoundingClientRect(),b=dst.getBoundingClientRect();
   const face=f.from===me.token||f.to===me.token;
   f.cards.forEach((c,i)=>{const el=document.createElement('div');el.className='flyc'+(face?'':' back back-'+backStyle);if(face)el.innerHTML=miniFace(c);document.body.appendChild(el);
@@ -610,7 +632,7 @@ function resultsHTML(){const P=V.players,rank=[...P].sort((a,b)=>b.ch-a.ch),top=
 /* ---------- render ---------- */
 function render(){if(isHost&&G)V=viewFor(me.token);if(!V)return;
   document.body.dataset.table=V.st.theme||'violet';
-  if(!V.started){renderLobby();show('lobby')}else{renderGame();show('game')}}
+  if(!V.started){renderLobby();show('lobby')}else{show('game');renderGame();requestAnimationFrame(layoutHand)}}
 
 function seg(el,opts,cur,lab,fn){el.innerHTML=opts.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${lab(v)}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v)}}
@@ -636,7 +658,7 @@ function renderLobby(){
     $('lDeckInfo').textContent=`Всего карт: ${total}. На руки уйдёт ${need}, открытыми останутся ${Math.max(0,total-need)}.`+(d>1?' Одинаковые карты будут повторяться.':'');
     $('startBtn').disabled=need>total}}
 
-function mini(c,d){const{r,s}=cardInfo(c,d);return `<span class="mini ${RED[s]?'r':''}">${ranksOf(d)[r]}${SUITS[s]}</span>`}
+function mini(c,d){const{r,s}=cardInfo(c,d);return `<span class="mini s${s}">${ranksOf(d)[r]}${SUITS[s]}</span>`}
 function sortCards(arr,d){return [...arr].sort((a,b)=>{const x=cardInfo(a,d),y=cardInfo(b,d);return x.r-y.r||x.s-y.s||a-b})}
 function nameOf(t){const p=V.players.find(p=>p.token===t);return p?p.name:'?'}
 
@@ -662,8 +684,8 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   [...sel].forEach(c=>{if(!V.cards.includes(c))sel.delete(c)});
   const hlRank=q&&q.to===me.token?q.rank:-1,cnt={};V.cards.forEach(c=>{const r=cardInfo(c,d).r;cnt[r]=(cnt[r]||0)+1});
   $('hand').innerHTML=cards.length?cards.map(c=>{const{r,s}=cardInfo(c,d),art=courtArt(r,s,R);
-    const cls=flipped?'back back-'+backStyle:((RED[s]?'r ':'')+(sel.has(c)?'sel ':'')+(r===hlRank?'hl ':'')+(cnt[r]%4===3?'near ':'')+(art?'court ':''));
-    return `<button class="card ${cls} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${flipped?'карта рубашкой вверх':R[r]+' '+SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${art||SUITS[s]}</span></button>`}).join(''):'<div class="empty">Карт нет</div>';
+    const cls=flipped?'back back-'+backStyle:(('s'+s+' ')+(sel.has(c)?'sel ':'')+(r===hlRank?'hl ':'')+(cnt[r]%4===3?'near ':'')+(art?'court ':''));
+    return `<button class="card ${cls} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${flipped?'карта рубашкой вверх':R[r]+' '+SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${art?`<span class="ava">${art}</span>`:`<span class="pip">${SUITS[s]}</span>`}</span><span class="t b">${R[r]}<small>${SUITS[s]}</small></span></button>`}).join(''):'<div class="empty">Карт нет</div>';
   layoutHand();
   lastCards=new Set(V.cards);
   $('hideBtn').textContent=flipped?'Открыть карты':'Скрыть карты';
@@ -695,7 +717,7 @@ function renderAsk(){const sh=$('ask'),b=$('askBody'),q=V.q,d=V.st.deck,R=ranksO
         `<button class="gold big" id="askGo" ${pickCount?'':'disabled'}>Спросить</button><button id="qCancel2">Отменить вопрос</button>`}
     else{const tot=pickSuits.reduce((a,b)=>a+b,0);
       html=`<h3>Снова «да»! Вопрос 3 из 3</h3><p>Выбери масти: ровно ${q.count} шт.</p><div class="pickg">`+SUITS.map((s,i)=>{const lim=V.nd-myRankCount(q.rank,i);
-        return `<button class="${RED[i]?'r':''}" data-s="${i}" aria-pressed="${pickSuits[i]>0}" ${lim<=0?'disabled':''}>${s}${V.nd>1?`<small>×${pickSuits[i]}</small>`:''}</button>`}).join('')+'</div>'+
+        return `<button class="s${i}" data-s="${i}" aria-pressed="${pickSuits[i]>0}" ${lim<=0?'disabled':''}>${s}${V.nd>1?`<small>×${pickSuits[i]}</small>`:''}</button>`}).join('')+'</div>'+
         (V.nd>1?'<button id="sReset">Сбросить выбор</button>':'')+
         `<button class="gold big" id="askGo" ${tot===q.count?'':'disabled'}>Спросить (${tot}/${q.count})</button><button id="qCancel2">Отменить вопрос</button>`}
   } else if(la&&!q&&V.meIdx===V.turn){

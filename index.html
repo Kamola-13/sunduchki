@@ -173,7 +173,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <div class="open" id="open"></div>
   <div class="log" id="log"></div>
   <div class="tools">
-    <button id="hideBtn">Перевернуть карты</button>
+    <button id="hideBtn">Скрыть карты</button>
     <button id="menuBtn">Меню</button>
   </div>
   <p class="hostnote hostonly">Ты создатель комнаты: пока эта вкладка свёрнута, у остальных игра на паузе.</p>
@@ -455,7 +455,7 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
     const cls=flipped?'back':((RED[s]?'r ':'')+(sel.has(c)?'sel ':'')+(r===hlRank?'hl ':''));
     return `<button class="card ${cls} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${flipped?'карта рубашкой вверх':R[r]+' '+SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${SUITS[s]}</span></button>`}).join(''):'<div class="empty">Карт нет</div>';
   lastCards=new Set(V.cards);
-  $('hideBtn').textContent=flipped?'Открыть карты':'Перевернуть карты';
+  $('hideBtn').textContent=flipped?'Открыть карты':'Скрыть карты';
   /* actions */
   document.querySelectorAll('.off-only').forEach(b=>b.classList.toggle('hidden',online));
   document.querySelectorAll('.on-only').forEach(b=>b.classList.toggle('hidden',!online));

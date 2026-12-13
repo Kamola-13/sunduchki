@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сундучки — онлайн-колода</title>
+<meta name="description" content="Карточная игра Сундучки на телефонах: создай комнату, друзья входят по коду, карты раздаются и передаются автоматически.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#3a1d4f;--bg2:#4b2766;--bg3:#2a1439;--ink:#fff;--mut:#d9c8e6;--gold:#f2b43a;--red:#d0213b;--cink:#1a1320;--ok:#5fd39a}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;color:var(--ink);background:var(--bg2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+input{min-height:50px;border-radius:12px;border:0;background:var(--bg3);color:var(--ink);padding:8px 14px;font-size:18px;width:100%}
+.gold{background:var(--gold);color:#2a1439}.red{background:var(--red);color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 16px}
+.hidden{display:none!important}
+.mut{color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 0}
+.big{width:100%;font-size:19px;min-height:56px}
+.box{background:var(--bg2);border-radius:20px;padding:18px;display:grid;gap:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;max-width:760px;margin:0 auto}
+header h1{font-size:26px;line-height:1.05;margin:0;font-weight:800;display:flex;align-items:center;gap:10px}
+#net{font-size:13px;display:flex;align-items:center;gap:6px;color:var(--mut)}
+#net i{width:9px;height:9px;border-radius:50%;background:#888;display:inline-block}
+#net.on i{background:var(--ok)}#net.bad i{background:var(--red)}
+</style>
+<header>
+  <h1><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><rect x="2" y="11" width="30" height="17" rx="3" fill="#f2b43a"/><path d="M2 13 Q2 2 17 2 Q32 2 32 13Z" fill="#c98a1c"/><rect x="2" y="11" width="30" height="3" fill="#7a4d0a"/><rect x="14" y="12" width="6" height="7" rx="1.5" fill="#3a1d4f"/></svg>Сундучки</h1>
+  <span id="net"><i></i><span id="netTxt"></span></span>
+</header>
+
+<!-- HOME -->
+<style>
+.home h2{font-size:36px;line-height:1.05;margin:10px 0 8px}
+.home>p{margin:0 0 18px}
+.or{text-align:center;color:var(--mut);font-size:14px}
+.codein{letter-spacing:.25em;text-transform:uppercase;text-align:center;font-weight:800}
+.fan{display:flex;justify-content:center;margin:6px 0 22px;height:120px}
+.fan div{width:76px;height:106px;background:#fff;border-radius:10px;box-shadow:0 4px 0 rgba(0,0,0,.25);margin:0 -14px;display:grid;place-items:center;font-size:40px;color:var(--cink);font-weight:800}
+.fan div:nth-child(1){transform:rotate(-16deg) translateY(10px)}.fan div:nth-child(2){transform:rotate(-6deg);color:var(--red)}.fan div:nth-child(3){transform:rotate(6deg)}.fan div:nth-child(4){transform:rotate(16deg) translateY(10px);color:var(--red)}
+details{background:var(--bg2);border-radius:16px;padding:4px 16px;margin-top:16px}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-bottom:6px}
+</style>
+<section class="wrap home" id="home">
+  <div class="fan" aria-hidden="true"><div>К</div><div>♥</div><div>♠</div><div>Т</div></div>
+  <h2>Играйте в сундучки без колоды</h2>
+  <p class="mut">Один создаёт комнату, остальные входят по коду. У каждого своя рука, колода общая, карты передаются в одно касание.</p>
+  <div class="box">
+    <label>Твоё имя<input id="name" maxlength="16" autocomplete="nickname" placeholder="Например, Камола"></label>
+    <button class="gold big" id="create">Создать комнату</button>
+    <div class="or">или войти в комнату друга</div>
+    <div class="row"><input id="joinCode" class="codein" maxlength="5" placeholder="КОД" autocomplete="off" style="flex:1.3"><button id="join">Войти</button></div>
+    <button id="resume" class="hidden"></button>
+    <p id="homeErr" class="hidden" style="color:#ffb3bf;margin:0"></p>
+  </div>
+  <details>
+    <summary>Правила коротко</summary>
+    <ol>
+      <li>Всем раздают по 4 карты (можно 5–6), остальное — общая колода.</li>
+      <li>В свой ход спрашиваешь любого игрока о достоинстве, которое есть у тебя: «У тебя есть короли?»</li>
+      <li>Если есть — угадываешь, сколько их, а потом их масти. Угадал всё — он отдаёт тебе карты, ходишь снова. Ошибся — берёшь карту из колоды, и ход переходит дальше.</li>
+      <li>Четыре карты одного достоинства — сундучок, он выкладывается сам.</li>
+      <li>Когда все карты разложены по сундучкам, побеждает тот, у кого их больше.</li>
+    </ol>
+  </details>
+</section>
+
+<!-- LOBBY -->
+<style>
+.code{font-size:56px;font-weight:800;letter-spacing:.15em;line-height:1;text-align:center;color:var(--gold);margin:4px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 0;background:var(--bg3);min-width:52px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#2a1439}
+.plist{display:flex;flex-wrap:wrap;gap:8px}
+.plist span{background:var(--bg3);border-radius:10px;padding:6px 12px}
+.plist span.me{outline:2px solid var(--gold)}
+.plist span.off{opacity:.45}
+.lbl{font-weight:500;margin-bottom:6px;display:block}
+</style>
+<section class="wrap hidden" id="lobby">
+  <div class="box" style="text-align:center">
+    <span class="mut">Код комнаты</span>
+    <div class="code" id="lCode"></div>
+    <div class="row"><button id="copyLink">Скопировать ссылку</button></div>
+    <span class="mut" style="font-size:14px" id="lLink"></span>
+  </div>
+  <div class="box" style="margin-top:12px">
+    <span class="lbl" id="lCount"></span>
+    <div class="plist" id="lPlayers"></div>
+  </div>
+  <div class="box" style="margin-top:12px" id="lHost">
+    <div><span class="lbl">Колода</span><div class="seg" id="sDeck"></div></div>
+    <div><span class="lbl">Карт на руку</span><div class="seg" id="sHand"></div></div>
+    <div><span class="lbl">Сколько колод смешать</span><div class="seg" id="sDecks"></div></div>
+    <span class="mut" id="lDeckInfo" style="font-size:14px"></span>
+    <button class="gold big" id="startBtn">Раздать карты</button>
+  </div>
+  <p class="mut hidden" id="lWait" style="text-align:center;margin-top:16px">Ждём, пока создатель комнаты раздаст карты…</p>
+  <button id="leave1" style="margin-top:12px;width:100%">Выйти из комнаты</button>
+</section>
+
+<!-- GAME -->
+<style>
+.turn{border-radius:16px;padding:12px 16px;background:var(--bg2);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.turn.mine{background:var(--gold);color:#2a1439}
+.turn b{font-size:20px}
+.turn button{background:#2a1439;color:#fff;flex:none}
+.players{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.pl{flex:none;background:var(--bg2);border-radius:14px;padding:8px 12px;scroll-snap-align:start;min-width:96px}
+.pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.pl small{color:var(--mut);display:block;font-size:13px}
+.pl.now{outline:3px solid var(--gold)}
+.pl.off{opacity:.45}
+.chests{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--bg3);border-radius:16px;padding:10px 12px;margin-bottom:10px;min-height:52px}
+.chip{background:var(--gold);color:#2a1439;border-radius:10px;padding:2px 10px;font-weight:800;font-size:18px}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px;padding:10px 0 12px}
+.card{position:relative;aspect-ratio:5/7;background:#fff;color:var(--cink);border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.25);padding:6px 8px;min-height:0;font-weight:700;text-align:left;transition:transform .15s}
+.card.r{color:var(--red)}
+.card .c{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;line-height:1;pointer-events:none}
+.card .t{font-size:19px;line-height:1;display:block;pointer-events:none}
+.card .t small{display:block;font-size:15px}
+.card.sel{transform:translateY(-10px);box-shadow:0 0 0 4px var(--gold),0 10px 0 rgba(0,0,0,.25)}
+.card.new{animation:pop .5s}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.empty{color:var(--mut);text-align:center;padding:24px 0;grid-column:1/-1}
+.actions{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 28%);padding:22px 0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;z-index:5}
+.actions button{min-height:54px}
+.log{background:var(--bg3);border-radius:16px;padding:10px 14px;font-size:14px;color:var(--mut);margin-top:4px}
+.log div{padding:3px 0}
+.log div:first-child{color:var(--ink)}
+.tools{display:flex;gap:8px;margin-top:10px}.tools button{flex:1}
+.over{background:var(--gold);color:#2a1439;border-radius:20px;padding:18px;margin-bottom:12px}
+.over h3{margin:0 0 8px;font-size:26px}
+.over ol{margin:0;padding-left:22px;font-size:18px}
+</style>
+<section class="wrap hidden" id="game">
+  <div class="over hidden" id="over"></div>
+  <div class="turn" id="turn"></div>
+  <div class="players" id="players"></div>
+  <div class="chests" id="myChests"></div>
+  <div class="hand" id="hand"></div>
+  <div class="actions">
+    <button class="red" id="give" disabled>Отдать</button>
+    <button class="gold" id="draw">Взять из колоды</button>
+  </div>
+  <div class="log" id="log"></div>
+  <div class="tools">
+    <button id="hideBtn">Спрятать карты</button>
+    <button id="menuBtn">Меню</button>
+  </div>
+</section>
+
+<!-- SHEETS -->
+<style>
+.sheet{position:fixed;inset:0;background:rgba(10,4,16,.7);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet>div{background:var(--bg2);width:100%;max-width:760px;max-height:85vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 22px;display:grid;gap:8px}
+.sheet h3{margin:0;font-size:22px}
+.sheet p{margin:0 0 6px;color:var(--mut);font-size:14px}
+.sheet .opt{width:100%;text-align:left;background:var(--bg3);display:flex;justify-content:space-between;gap:8px}
+.sheet .opt small{color:var(--mut);font-weight:400}
+.cover{position:fixed;inset:0;background:var(--bg);z-index:40;display:grid;place-items:center;text-align:center;padding:20px;border-radius:0;width:100%}
+.cover b{display:block;font-size:28px;margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#fff;color:var(--cink);font-weight:600;border-radius:14px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:30;max-width:calc(100% - 32px);text-align:center}
+.toast.g{background:var(--gold)}
+</style>
+<div class="sheet hidden" id="giveSheet"><div>
+  <h3 id="giveTitle">Кому отдать?</h3>
+  <p>Карты сразу появятся у выбранного игрока.</p>
+  <div id="giveList" style="display:grid;gap:8px"></div>
+  <button data-close>Отмена</button>
+</div></div>
+
+<div class="sheet hidden" id="menu"><div>
+  <h3>Меню</h3>
+  <p id="menuInfo"></p>
+  <button class="opt" id="mCopy">Скопировать ссылку на комнату</button>
+  <button class="opt" id="mPass">Передать ход следующему</button>
+  <button class="opt hostonly" id="mRedeal">Раздать заново</button>
+  <button class="opt hostonly" id="mLobby">Изменить настройки и раздать</button>
+  <button class="opt" id="mLeave">Выйти из комнаты</button>
+  <button class="gold" data-close>Закрыть</button>
+</div></div>
+
+<button class="cover hidden" id="coverScr"><div><b>Карты спрятаны</b><span class="mut">Нажми, чтобы открыть</span></div></button>
+<div class="toast hidden" id="toast"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUITS=['♠','♥','♦','♣'],RED=[0,1,1,0];
+const R36=['6','7','8','9','10','В','Д','К','Т'],R52=['2','3','4','5','6','7','8','9','10','В','Д','К','Т'];
+const PREFIX='sunduchki-kmm-v1-',MAXP=20;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+let me=store.get('sd-me')||{token:Math.random().toString(36).slice(2)+Date.now().toString(36),name:''};
+store.set('sd-me',me);
+let peer=null,hostConn=null,isHost=false,G=null,V=null,conns=new Map(),sel=new Set(),lastCards=new Set(),roomCode='',retry=0,toastT,leaving=false;
+
+/* ---------- helpers ---------- */
+const ranksOf=deck=>deck===36?R36:R52;
+const perDeck=deck=>deck*1;
+function cardInfo(c,deck){const n=perDeck(deck),x=c%n;return{r:x>>2,s:x&3}}
+function rndCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function autoDecks(st,n){return Math.max(1,Math.ceil(Math.max(n,2)*st.hand*1.6/st.deck))}
+function roomLink(){return location.origin+location.pathname+'?room='+roomCode}
+function setNet(state,txt){$('net').className=state;$('netTxt').textContent=txt}
+function toast(t,g){const el=$('toast');el.textContent=t;el.className='toast'+(g?' g':'');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hidden'),3500)}
+function show(id){['home','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Ссылка скопирована')}catch(e){toast(t)}}
+
+/* ---------- HOST: game logic ---------- */
+function newGame(code){return{code,st:{deck:36,hand:4,decks:0},started:false,players:[],pile:[],turn:0,log:[],nd:1}}
+function hp(token){return G.players.find(p=>p.token===token)}
+function log(t){G.log.unshift(t);G.log=G.log.slice(0,40)}
+function cardName(c){const{r,s}=cardInfo(c,G.st.deck);return ranksOf(G.st.deck)[r]+SUITS[s]}
+function checkChests(p){const cnt={};p.cards.forEach(c=>{const r=cardInfo(c,G.st.deck).r;(cnt[r]=cnt[r]||[]).push(c)});
+  Object.keys(cnt).forEach(r=>{while(cnt[r].length>=4){const four=cnt[r].splice(0,4);p.cards=p.cards.filter(c=>!four.includes(c));p.chests.push(+r);log(p.name+' собирает сундучок: '+ranksOf(G.st.deck)[r]+'!')}})}
+function deal(){const st=G.st,n=G.players.length,d=st.decks||autoDecks(st,n);G.nd=d;
+  G.pile=shuffle([...Array(st.deck*d).keys()]);
+  G.players.forEach(p=>{p.cards=[];p.chests=[]});
+  for(let k=0;k<st.hand;k++)G.players.forEach(p=>{if(G.pile.length)p.cards.push(G.pile.pop())});
+  G.players.forEach(checkChests);
+  G.started=true;G.turn=Math.floor(Math.random()*n);G.log=[];log('Карты розданы. Первым ходит '+G.players[G.turn].name)}
+function advance(){const n=G.players.length;for(let i=1;i<=n;i++){const k=(G.turn+i)%n,p=G.players[k];if(p.cards.length||G.pile.length){G.turn=k;return}}}
+function handle(token,m){
+  let p=hp(token);
+  if(m.t==='hello'){const name=String(m.name||'Игрок').slice(0,16)||'Игрок';
+    if(p){p.name=name;p.online=true}
+    else{if(G.players.length>=MAXP)return{err:'В комнате уже '+MAXP+' игроков'};
+      p={token,name,cards:[],chests:[],online:true};G.players.push(p);
+      if(G.started){for(let k=0;k<G.st.hand&&G.pile.length;k++)p.cards.push(G.pile.pop());checkChests(p);log(name+' присоединяется к игре')}}
+    return}
+  if(!p)return;
+  if(m.t==='give'&&G.started){const to=hp(m.to);if(!to||to===p)return;const cs=(m.cards||[]).filter(c=>p.cards.includes(c));if(!cs.length)return;
+    p.cards=p.cards.filter(c=>!cs.includes(c));to.cards.push(...cs);
+    log(p.name+' → '+to.name+': '+cs.map(cardName).join(' '));checkChests(to);
+    sendTo(to.token,{t:'got',from:p.name,cards:cs})}
+  if(m.t==='draw'&&G.started){if(!G.pile.length)return;const c=G.pile.pop();p.cards.push(c);
+    const mine=G.players[G.turn]===p;log(p.name+' берёт карту из колоды');checkChests(p);
+    sendTo(p.token,{t:'drew',card:c});if(mine)advance()}
+  if(m.t==='pass'&&G.started){if(G.players[G.turn]===p||p.token===me.token)advance()}
+  if(token!==me.token)return;
+  if(m.t==='settings'&&!G.started){Object.assign(G.st,m.st)}
+  if(m.t==='start'){if(G.players.length)deal()}
+  if(m.t==='lobby'){G.started=false;G.players.forEach(q=>{q.cards=[];q.chests=[]});G.pile=[];G.log=[]}
+  if(m.t==='kick'){G.players=G.players.filter(q=>q.token!==m.who)}
+}
+function viewFor(token){const i=G.players.findIndex(p=>p.token===token),p=G.players[i];
+  return{code:G.code,st:G.st,nd:G.nd,started:G.started,turn:G.turn,pile:G.pile.length,log:G.log.slice(0,8),meIdx:i,
+    hostToken:me.token,
+    players:G.players.map(q=>({token:q.token,name:q.name,n:q.cards.length,ch:q.chests.length,online:q.token===me.token||q.online})),
+    cards:p?p.cards:[],chests:p?p.chests:[]}}
+function sendTo(token,msg){if(token===me.token){onMsg(msg);return}const c=conns.get(token);if(c&&c.open)try{c.send(msg)}catch(e){}}
+function sync(){store.set('sd-host',G);G.players.forEach(p=>sendTo(p.token,{t:'state',v:viewFor(p.token)}))}
+function act(m){if(isHost){const r=handle(me.token,m);sync();return r}if(hostConn&&hostConn.open)hostConn.send(m);else toast('Нет связи с комнатой…')}
+
+/* ---------- networking ---------- */
+function startHost(code,restore){isHost=true;roomCode=code;G=restore||newGame(code);
+  if(restore)G.players.forEach(p=>p.online=p.token===me.token);
+  if(!hp(me.token))G.players.unshift({token:me.token,name:me.name,cards:[],chests:[],online:true});
+  hp(me.token).name=me.name;
+  store.set('sd-session',{code,host:true});
+  setNet('','Создаю комнату…');
+  peer=new Peer(PREFIX+code,{debug:0});
+  peer.on('open',()=>{retry=0;setNet('on','Комната открыта');history.replaceState(null,'','?room='+code);sync()});
+  peer.on('connection',conn=>{let tok=null;
+    conn.on('data',m=>{if(!m||typeof m!=='object')return;
+      if(m.t==='hello'){tok=String(m.token||'').slice(0,40);if(!tok)return;const old=conns.get(tok);if(old&&old!==conn)try{old.close()}catch(e){}conns.set(tok,conn);
+        const r=handle(tok,m);if(r&&r.err){conn.send({t:'err',msg:r.err});return}sync();return}
+      if(tok){handle(tok,m);sync()}});
+    conn.on('close',()=>{if(tok&&conns.get(tok)===conn){conns.delete(tok);const p=hp(tok);if(p){p.online=false;sync()}}})});
+  peer.on('disconnected',()=>{if(!leaving){setNet('bad','Переподключаюсь…');setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)}});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){if(restore&&retry<6){retry++;setNet('bad','Восстанавливаю комнату…');peer.destroy();setTimeout(()=>startHost(code,G),3000)}
+      else{peer.destroy();toast('Этот код занят, создаю новый');startHost(rndCode())}return}
+    if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')setNet('bad','Нет интернета');});
+  render()}
+
+function startClient(code){isHost=false;roomCode=code;store.set('sd-session',{code,host:false});
+  setNet('','Подключаюсь…');show('lobby');$('lCode').textContent=code;
+  if(peer)try{peer.destroy()}catch(e){}
+  peer=new Peer({debug:0});
+  peer.on('open',connect);
+  peer.on('disconnected',()=>{if(!leaving)setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){setNet('bad','Комната не найдена');if(!V){leave(true);homeErr('Комната '+code+' не найдена. Проверь код или попроси создателя открыть сайт.')}else setTimeout(connect,3000)}
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){setNet('bad','Нет интернета')}})}
+function connect(){if(leaving||!peer||peer.destroyed)return;
+  hostConn=peer.connect(PREFIX+roomCode,{reliable:true});
+  hostConn.on('open',()=>{setNet('on','В комнате');history.replaceState(null,'','?room='+roomCode);hostConn.send({t:'hello',token:me.token,name:me.name})});
+  hostConn.on('data',onMsg);
+  hostConn.on('close',()=>{if(leaving)return;setNet('bad','Связь потеряна, переподключаюсь…');setTimeout(connect,2500)})}
+
+function onMsg(m){if(!m||typeof m!=='object')return;
+  if(m.t==='state'){V=m.v;render()}
+  if(m.t==='err'){leave(true);homeErr(m.msg)}
+  if(m.t==='got'){toast(m.from+' отдаёт тебе: '+m.cards.map(c=>vName(c)).join(' '),true)}
+  if(m.t==='drew'){toast('Из колоды: '+vName(m.card),true)}}
+function vName(c){const d=V?V.st.deck:36,{r,s}=cardInfo(c,d);return ranksOf(d)[r]+SUITS[s]}
+
+function leave(silent){leaving=true;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
+  if(isHost)store.del('sd-host');store.del('sd-session');isHost=false;G=null;V=null;sel.clear();
+  history.replaceState(null,'',location.pathname);setNet('','');setTimeout(()=>leaving=false,50);show('home');initHome()}
+function homeErr(t){const e=$('homeErr');e.textContent=t;e.classList.remove('hidden')}
+
+/* ---------- render ---------- */
+function render(){if(isHost&&G)V=viewFor(me.token);if(!V)return;
+  if(!V.started){renderLobby();show('lobby')}else{renderGame();show('game')}}
+
+function seg(el,opts,cur,lab,fn){el.innerHTML=opts.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${lab(v)}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(b)fn(+b.dataset.v)}}
+function renderLobby(){
+  $('lCode').textContent=V.code;$('lLink').textContent=roomLink().replace(/^https?:\/\//,'');
+  $('lCount').textContent='Игроки: '+V.players.length+' из '+MAXP;
+  $('lPlayers').innerHTML=V.players.map(p=>`<span class="${p.token===me.token?'me':''} ${p.online?'':'off'}">${esc(p.name)}${p.token===V.hostToken?' 👑':''}</span>`).join('');
+  const host=isHost;$('lHost').classList.toggle('hidden',!host);$('lWait').classList.toggle('hidden',host);
+  if(host){const st=G.st,n=G.players.length,auto=autoDecks(st,n);
+    const set=o=>{act({t:'settings',st:o})};
+    seg($('sDeck'),[36,52],st.deck,v=>v+' карт',v=>set({deck:v}));
+    seg($('sHand'),[4,5,6],st.hand,v=>v,v=>set({hand:v}));
+    seg($('sDecks'),[0,1,2,3,4],st.decks,v=>v?String(v):'Авто ('+auto+')',v=>set({decks:v}));
+    const d=st.decks||auto,total=d*st.deck,need=n*st.hand;
+    $('lDeckInfo').textContent=`Всего карт: ${total}. На руки уйдёт ${need}, в колоде останется ${Math.max(0,total-need)}.`+(d>1?' Одинаковые карты будут повторяться.':'');
+    $('startBtn').disabled=need>=total}}
+
+function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=V.meIdx===V.turn;
+  const over=V.pile===0&&V.players.every(p=>p.n===0);
+  $('over').classList.toggle('hidden',!over);
+  if(over){const rank=[...V.players].sort((a,b)=>b.ch-a.ch);$('over').innerHTML='<h3>Игра окончена!</h3><ol>'+rank.map(p=>`<li>${esc(p.name)} — ${p.ch}</li>`).join('')+'</ol>'}
+  $('turn').className='turn'+(mine?' mine':'');
+  $('turn').innerHTML=cur?(mine?'<b>Твой ход</b>':`<span>Ходит <b>${esc(cur.name)}</b></span>`)+'<span class="mut" style="color:inherit;opacity:.8">В колоде: '+V.pile+'</span>':'';
+  $('players').innerHTML=V.players.map((p,i)=>`<div class="pl ${i===V.turn?'now':''} ${p.online?'':'off'}"><b>${esc(p.name)}${p.token===me.token?' (ты)':''}</b><small>🂠 ${p.n} · сундучков ${p.ch}</small></div>`).join('');
+  $('myChests').innerHTML='<span class="mut" style="font-size:14px;margin-right:4px">Мои сундучки: '+V.chests.length+'</span>'+V.chests.map(r=>`<span class="chip">${R[r]}</span>`).join('');
+  const cards=[...V.cards].sort((a,b)=>{const x=cardInfo(a,d),y=cardInfo(b,d);return x.r-y.r||x.s-y.s||a-b});
+  [...sel].forEach(c=>{if(!V.cards.includes(c))sel.delete(c)});
+  $('hand').innerHTML=cards.length?cards.map(c=>{const{r,s}=cardInfo(c,d);return `<button class="card ${RED[s]?'r':''} ${sel.has(c)?'sel':''} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${R[r]} ${SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${SUITS[s]}</span></button>`}).join(''):'<div class="empty">Карт нет</div>';
+  lastCards=new Set(V.cards);
+  $('give').disabled=!sel.size;$('give').textContent=sel.size?'Отдать ('+sel.size+')':'Отдать';
+  $('draw').disabled=!V.pile;$('draw').textContent=V.pile?'Взять из колоды':'Колода пуста';
+  $('log').innerHTML=V.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>Здесь будет история ходов</div>';
+  document.querySelectorAll('.hostonly').forEach(b=>b.classList.toggle('hidden',!isHost))}
+
+/* ---------- UI events ---------- */
+function getName(){const n=$('name').value.trim();if(!n){homeErr('Сначала напиши своё имя');$('name').focus();return null}me.name=n.slice(0,16);store.set('sd-me',me);$('homeErr').classList.add('hidden');return me.name}
+$('create').onclick=()=>{if(getName())startHost(rndCode())};
+$('join').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!getName())return;if(c.length<4){homeErr('Введи код комнаты');return}startClient(c)};
+$('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+$('copyLink').onclick=()=>copy(roomLink());$('mCopy').onclick=()=>copy(roomLink());
+$('startBtn').onclick=()=>act({t:'start'});
+$('leave1').onclick=()=>leave();
+$('hand').onclick=e=>{const b=e.target.closest('.card');if(!b)return;const c=+b.dataset.c;sel.has(c)?sel.delete(c):sel.add(c);b.classList.toggle('sel');
+  $('give').disabled=!sel.size;$('give').textContent=sel.size?'Отдать ('+sel.size+')':'Отдать'};
+$('give').onclick=()=>{if(!sel.size)return;$('giveTitle').textContent='Кому отдать '+[...sel].map(vName).join(' ')+'?';
+  $('giveList').innerHTML=V.players.filter(p=>p.token!==me.token).map(p=>`<button class="opt" data-t="${esc(p.token)}">${esc(p.name)}<small>${p.n} карт</small></button>`).join('')||'<p>В комнате больше никого нет</p>';
+  $('giveSheet').classList.remove('hidden')};
+$('giveList').onclick=e=>{const b=e.target.closest('button');if(!b)return;act({t:'give',to:b.dataset.t,cards:[...sel]});sel.clear();$('giveSheet').classList.add('hidden')};
+$('draw').onclick=()=>act({t:'draw'});
+$('hideBtn').onclick=()=>$('coverScr').classList.remove('hidden');
+$('coverScr').onclick=()=>$('coverScr').classList.add('hidden');
+$('menuBtn').onclick=()=>{$('menuInfo').textContent=`Комната ${V.code} · колод: ${V.nd} по ${V.st.deck} карт · по ${V.st.hand} на руку`;$('menu').classList.remove('hidden')};
+$('mPass').onclick=()=>{act({t:'pass'});$('menu').classList.add('hidden')};
+$('mRedeal').onclick=()=>{act({t:'start'});$('menu').classList.add('hidden')};
+$('mLobby').onclick=()=>{act({t:'lobby'});$('menu').classList.add('hidden')};
+$('mLeave').onclick=()=>{$('menu').classList.add('hidden');leave()};
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.hasAttribute('data-close'))s.classList.add('hidden')}));
+
+/* ---------- start ---------- */
+function initHome(){$('name').value=me.name||'';const q=new URLSearchParams(location.search).get('room');if(q)$('joinCode').value=q.toUpperCase();
+  const s=store.get('sd-session');const r=$('resume');
+  if(s){r.textContent='Вернуться в комнату '+s.code;r.classList.remove('hidden');r.onclick=()=>{if(!me.name&&!getName())return;s.host?startHost(s.code,store.get('sd-host')):startClient(s.code)}}else r.classList.add('hidden')}
+if(typeof Peer==='undefined'){homeErr('Не удалось загрузить сетевой модуль. Проверь интернет и обнови страницу.')}
+initHome();
+const s0=store.get('sd-session'),q0=new URLSearchParams(location.search).get('room');
+if(s0&&me.name&&(!q0||q0.toUpperCase()===s0.code)){s0.host?startHost(s0.code,store.get('sd-host')):startClient(s0.code)}
+else if(q0&&me.name){$('joinCode').value=q0.toUpperCase()}
+}
+</script>
+</body>
+</html>

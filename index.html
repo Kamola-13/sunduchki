@@ -100,7 +100,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <div class="box" style="text-align:center">
     <span class="mut">Код комнаты</span>
     <div class="code" id="lCode"></div>
-    <div class="row"><button id="copyLink">Скопировать ссылку</button></div>
+    <div class="row"><button id="tgInvite" class="gold hidden">Пригласить в Telegram</button><button id="copyLink">Скопировать ссылку</button></div>
     <span class="mut" style="font-size:14px" id="lLink"></span>
   </div>
   <div class="box" style="margin-top:12px">
@@ -337,6 +337,7 @@ body[data-table=winter]::before{content:"";position:fixed;inset:0;pointer-events
 <div class="pause hidden" id="pause">Связь с комнатой прервалась<small>Скорее всего, создатель свернул сайт. Игра продолжится сама, как только он вернётся.</small></div>
 <div class="toast hidden" id="toast"></div>
 
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
@@ -362,7 +363,20 @@ function rndCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function autoDecks(st,n){return Math.max(1,Math.ceil(Math.max(n,2)*(st.hand||5)*(st.hand?1.6:1)/st.deck))}
 function perHand(st,n,total){return st.hand||Math.floor(total/Math.max(n,1))}
-function roomLink(){return location.origin+location.pathname+'?room='+roomCode}
+/* ---------- Telegram Mini App ---------- */
+const TGW=window.Telegram&&window.Telegram.WebApp,TG=!!(TGW&&TGW.initData),TG_LINK='https://t.me/sunduchki_s21_bot/sunduchki';
+const tgv=v=>{try{return TGW.isVersionAtLeast(v)}catch(e){return false}};
+if(TG){try{TGW.ready();TGW.expand();if(tgv('7.7'))TGW.disableVerticalSwipes()}catch(e){}}
+function tgColors(theme){if(!TG||!tgv('6.1'))return;const c={violet:'#3a1d4f',felt:'#0f5a3a',winter:'#0f2a4d'}[theme||'violet'];try{TGW.setHeaderColor(c);TGW.setBackgroundColor(c)}catch(e){}}
+tgColors();
+function tgCloseGuard(on){if(!TG||!tgv('6.2'))return;try{on?TGW.enableClosingConfirmation():TGW.disableClosingConfirmation()}catch(e){}}
+function urlRoom(){const q=new URLSearchParams(location.search).get('room');if(q)return q.toUpperCase();
+  const sp=TG&&TGW.initDataUnsafe&&TGW.initDataUnsafe.start_param;return sp?String(sp).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5):''}
+if(TG&&!me.name){try{const u=TGW.initDataUnsafe.user;if(u&&u.first_name){me.name=u.first_name.slice(0,16);store.set('sd-me',me)}}catch(e){}}
+function roomLink(){return TG?TG_LINK+'?startapp='+roomCode:location.origin+location.pathname+'?room='+roomCode}
+function invite(){const link=roomLink(),txt='Заходи играть в Сундучки! Комната '+roomCode;
+  const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt);
+  if(TG){try{TGW.openTelegramLink(share);return}catch(e){}}copy(link)}
 function setNet(state,txt){$('net').className=state;$('netTxt').textContent=txt}
 function toast(t,g){const el=$('toast');el.textContent=t;el.className='toast'+(g?' g':'');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hidden'),3500)}
 function show(id){['home','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
@@ -585,7 +599,7 @@ function onMsg(m){if(!m||typeof m!=='object')return;
   if(m.t==='got'){toast(m.from+' отдаёт тебе: '+m.cards.map(c=>vName(c)).join(' '),true)}}
 function vName(c){const d=V?V.st.deck:36,{r,s}=cardInfo(c,d);return ranksOf(d)[r]+SUITS[s]}
 
-function leave(silent){leaving=true;clearInterval(wd);clearInterval(hostClock);lastFx=null;roomCode='';setPause(false);hostStarting=false;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
+function leave(silent){leaving=true;tgCloseGuard(false);tgColors();clearInterval(wd);clearInterval(hostClock);lastFx=null;roomCode='';setPause(false);hostStarting=false;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
   if(isHost)store.del('sd-host');store.del('sd-session');isHost=false;G=null;V=null;sel.clear();la=null;
   ['ask','ans','giveSheet','menu','confirm'].forEach(x=>$(x).classList.add('hidden'));
   history.replaceState(null,'',location.pathname);setNet('','');setTimeout(()=>leaving=false,50);show('home');initHome()}
@@ -636,7 +650,7 @@ function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a||muted)return;try{const t
 const SFX={yes:()=>{tone(660,0,.12,'triangle');tone(990,.11,.2,'triangle')},no:()=>{tone(200,0,.35,'sawtooth',.07,120);tone(150,.02,.35,'square',.04,100)},
   chest:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.3,'triangle',.14)),turn:()=>{tone(880,0,.14);tone(1320,.12,.22)},
   pop:()=>tone(900,0,.07,'square',.04,1400),whoosh:()=>tone(300,0,.35,'sine',.08,1100),fire:()=>[440,554,659,880].forEach((f,i)=>tone(f,i*.06,.18,'sawtooth',.05)),tick:()=>tone(520,0,.08,'square',.05)};
-function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function buzz(p){try{if(TG&&tgv('6.1')){TGW.HapticFeedback.notificationOccurred(p.length>3?'success':'warning');return}navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
 /* ---------- fan layout ---------- */
 function layoutHand(){const h=$('hand'),cs=[...h.querySelectorAll('.card')];if(!cs.length){h.style.height='';return}if(h.clientWidth<100){requestAnimationFrame(layoutHand);return}
@@ -696,7 +710,7 @@ function resultsHTML(){const P=V.players,rank=[...P].sort((a,b)=>b.ch-a.ch),top=
 
 /* ---------- render ---------- */
 function render(){if(isHost&&G)V=viewFor(me.token);if(!V)return;
-  document.body.dataset.table=V.st.theme||'violet';
+  document.body.dataset.table=V.st.theme||'violet';tgColors(V.st.theme);tgCloseGuard(isHost&&V.players.some(p=>p.token!==me.token&&!p.bot));
   if(!V.started){renderLobby();show('lobby')}else{show('game');renderGame();requestAnimationFrame(layoutHand)}}
 
 function seg(el,opts,cur,lab,fn){el.innerHTML=opts.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${lab(v)}</button>`).join('');
@@ -837,7 +851,7 @@ function getName(){const n=$('name').value.trim();if(!n){homeErr('Сначала
 $('create').onclick=()=>{if(getName())startHost(rndCode())};
 $('join').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!getName())return;if(c.length<4){homeErr('Введи код комнаты');return}startClient(c)};
 $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
-$('copyLink').onclick=()=>copy(roomLink());$('mCopy').onclick=()=>copy(roomLink());
+$('copyLink').onclick=()=>copy(roomLink());$('tgInvite').onclick=invite;$('tgInvite').classList.toggle('hidden',!TG);$('mCopy').onclick=()=>copy(roomLink());
 $('startBtn').onclick=()=>act({t:'start'});
 $('addBot').onclick=()=>act({t:'addbot'});
 $('hAlert').onclick=e=>{const b=e.target.closest('button');if(b)act({t:'sub',who:b.dataset.sub})};
@@ -873,7 +887,7 @@ $('cNo').onclick=()=>$('confirm').classList.add('hidden');
 $('ask').addEventListener('click',e=>{if(e.target===$('ask')&&la){la=null;$('ask').classList.add('hidden')}});
 
 /* ---------- start ---------- */
-function initHome(){$('name').value=me.name||'';const q=new URLSearchParams(location.search).get('room');if(q)$('joinCode').value=q.toUpperCase();
+function initHome(){$('name').value=me.name||'';const q=urlRoom();if(q)$('joinCode').value=q;
   const cw=$('createWrap'),jr=$('joinRow');
   if(q){jr.after(cw);cw.prepend($('orTxt'));$('orTxt').textContent='или создать свою комнату';$('create').classList.remove('gold','big');$('join').classList.add('gold');$('join').textContent='Войти в комнату'}
   else{jr.before(cw);cw.append($('orTxt'));$('orTxt').textContent='или войти в комнату друга';$('create').classList.add('gold','big');$('join').classList.remove('gold');$('join').textContent='Войти'}
@@ -881,9 +895,9 @@ function initHome(){$('name').value=me.name||'';const q=new URLSearchParams(loca
   if(s){r.textContent='Вернуться в комнату '+s.code;r.classList.remove('hidden');r.onclick=()=>{if(!me.name&&!getName())return;s.host?startHost(s.code,store.get('sd-host')):startClient(s.code)}}else r.classList.add('hidden')}
 if(typeof Peer==='undefined'){homeErr('Не удалось загрузить сетевой модуль. Проверь интернет и обнови страницу.')}
 initHome();
-const s0=store.get('sd-session'),q0=new URLSearchParams(location.search).get('room');
-if(s0&&me.name&&(!q0||q0.toUpperCase()===s0.code)){s0.host?startHost(s0.code,store.get('sd-host')):startClient(s0.code)}
-else if(q0&&me.name){$('joinCode').value=q0.toUpperCase()}
+const s0=store.get('sd-session'),q0=urlRoom();
+if(s0&&me.name&&(!q0||q0===s0.code)){s0.host?startHost(s0.code,store.get('sd-host')):startClient(s0.code)}
+else if(q0&&me.name){$('joinCode').value=q0;if(TG&&typeof Peer!=='undefined')startClient(q0)}
 }
 </script>
 </body>

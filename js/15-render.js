@@ -1,3 +1,4 @@
+let turnHintN=+store.get('sd-hintn')||0;
 /* Отрисовка комнаты, игры, окна вопроса и ответа */
 /* ---------- render ---------- */
 function render(){if(isHost&&G)V=viewFor(me.token);if(!V)return;
@@ -38,10 +39,10 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   if(over){const k=JSON.stringify(V.players.map(p=>[p.name,p.ch,p.s]));if($('over').dataset.k!==k){$('over').dataset.k=k;$('over').innerHTML=resultsHTML();const ab=$('againBtn');if(ab)ab.onclick=()=>act({t:'start'})}}else $('over').dataset.k='';
   $('turn').className='turn'+(mine?' mine':'')+(over?' hidden':'');
   $('turn').innerHTML=!cur?'':q?`<span class="tq">${avHTML(q.from,nameOf(q.from),26)}<span>${t('asks','<b>'+esc(nameOf(q.from))+'</b>','<b>'+esc(nameOf(q.to))+'</b>')}<small>${q.wait==='to'?'«'+esc(qTextL(q,d))+'» · '+t('waiting_ans'):t('yes_next',q.step+1)}</small></span></span>`+(flashMin&&q.from!==me.token&&q.to!==me.token?`<button id="fMax" aria-label="${t('show_big')}">⤢</button>`:'')
-    :(mine?`<span><b>${t('your_turn')}</b>${online?`<small>${t('tap_player')}</small>`:''}</span>`:`<span class="tq">${avHTML(cur.token,cur.name,26)}<span>${t('turn_of','<b>'+esc(cur.name)+'</b>')}</span></span>`)+'<i class="tbar" id="tbar"></i>';
+    :(mine?`<span class="t1"><b>${t('your_turn')}</b>${online&&!q&&turnHintN<=3?`<small> · ${t('tap_player_s')}</small>`:''}</span>`:`<span class="tq">${avHTML(cur.token,cur.name,26)}<span>${t('turn_of','<b>'+esc(cur.name)+'</b>')}</span></span>`)+'<i class="tbar" id="tbar"></i>';
   {const fx2=$('fMax');if(fx2)fx2.onclick=()=>{flashMin=false;store.set('sd-fmin',false);flashKey='';renderGame()}}
   const tb=$('tbar');if(tb){const tot=(V.st.timer||0)*1000;if(tot&&V.tl&&!over&&!(q&&q.wait==='to')){tb.style.transition='none';tb.style.width=(100*V.tl/tot)+'%';void tb.offsetWidth;tb.style.transition='width '+V.tl+'ms linear';tb.style.width='0%'}else tb.style.display='none'}
-  if(mine&&!wasMine&&!over){SFX.turn();buzz([70,50,70])}wasMine=mine&&!over;
+  if(mine&&!wasMine&&!over){SFX.turn();buzz([70,50,70]);turnHintN++;store.set('sd-hintn',turnHintN)}wasMine=mine&&!over;
   const canPick=online&&mine&&!q&&!over;
   $('players').innerHTML=V.players.map((p,i)=>`<div class="pl" data-tok="${esc(p.token)}"><div class="${i===V.turn?'now':''} ${p.online?'':'off'} ${canPick&&p.token!==me.token&&p.n?'pick':''}"><b>${avHTML(p.token,p.name,24)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${p.token===me.token?t('you'):''}</span></b><small>🂠 ${p.n} · ${t('chests_n',p.ch)}</small></div></div>`).join('');
   $('myChests').classList.toggle('hidden',!V.chests.length);

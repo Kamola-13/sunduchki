@@ -76,7 +76,7 @@ const UI={
   wait_host:['Ждём, пока создатель раздаст карты…','Xona egasi kartalarni tarqatishini kutyapmiz…'], connecting_room:['Подключаюсь к комнате…','Xonaga ulanyapman…'],
   leave:['Выйти из комнаты','Xonadan chiqish'],
   // игра
-  your_turn:['Твой ход','Sening navbating'], your_turn_x:['Твой ход!','Sening navbating!'], tap_player:['нажми на игрока, чтобы спросить','so‘rash uchun o‘yinchini bos'],
+  your_turn:['Твой ход','Sening navbating'], your_turn_x:['Твой ход!','Sening navbating!'], tap_player_s:['нажми на игрока','o‘yinchini bos'], tap_player:['нажми на игрока, чтобы спросить','so‘rash uchun o‘yinchini bos'],
   turn_of:['Ходит {0}','Navbat: {0}'], asks:['{0} спрашивает {1}','{0} → {1}'], waiting_ans:['ждём ответа','javob kutilmoqda'], yes_next:['ответ «да» — вопрос {0} из 3','javob «ha» — {0}/3-savol'],
   you:[' (ты)',' (sen)'], chests_n:['сундучков {0}','sandiq: {0}'], my_chests:['Мои сундучки:','Sandiqlarim:'], opened:['Открыто:','Ochiq:'],
   empty_hand:['Карт нет — но ты всё равно ходишь и можешь спрашивать других','Karta yo‘q — lekin baribir yurasan va boshqalardan so‘ray olasan'],

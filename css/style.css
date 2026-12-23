@@ -303,3 +303,11 @@ details .rulelist{color:var(--mut);margin-bottom:14px}
 .emgrid button{flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:24px}
 .float:not(.fst) span{font-size:32px}
 .emgrid{gap:4px;justify-content:space-between}.emgrid button{width:40px;height:40px;min-height:40px;font-size:22px}
+/* тонкая полоса хода */
+.turn{padding:8px 14px;min-height:44px;border-radius:14px;margin-bottom:8px}
+.turn b{font-size:16px}
+.turn small{font-size:12px}
+.turn .t1{display:flex;align-items:baseline;flex-wrap:wrap;min-width:0}
+.turn .t1 small{display:inline;font-size:13px}
+.turn .tq .av{width:22px!important;height:22px!important}
+.turn .t1 small{margin-left:6px}

@@ -39,7 +39,8 @@ header h1{font-size:26px;line-height:1.05;margin:0;font-weight:800;display:flex;
 </style>
 <header>
   <h1><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><rect x="2" y="11" width="30" height="17" rx="3" fill="#f2b43a"/><path d="M2 13 Q2 2 17 2 Q32 2 32 13Z" fill="#c98a1c"/><rect x="2" y="11" width="30" height="3" fill="#7a4d0a"/><rect x="14" y="12" width="6" height="7" rx="1.5" fill="#3a1d4f"/></svg>Сундучки</h1>
-  <span id="net"><i></i><span id="netTxt"></span></span>
+  <div class="hdr"><span id="net"><i></i><span id="netTxt"></span></span>
+    <span id="hdrBtns" class="hidden"><button id="hideBtn" aria-label="Скрыть карты">👁</button><button id="muteBtn" aria-label="Звук">🔊</button><button id="menuBtn" aria-label="Меню">☰</button></span></div>
 </header>
 
 <!-- HOME -->
@@ -105,6 +106,26 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
 .pl b{display:flex!important;align-items:center;gap:6px}
 .podium .av{margin:0 auto 4px}
 .flash .fav{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:4px}
+.hdr{display:flex;align-items:center;gap:8px}
+#hdrBtns{display:flex;gap:6px}#hdrBtns button{min-height:40px;width:42px;padding:0;font-size:18px;background:var(--bg2)}
+#hdrBtns button[aria-pressed=true]{background:var(--gold)}
+body.ingame #netTxt{display:none}
+.turn .tq{display:flex;align-items:center;gap:8px;min-width:0}
+.turn small{display:block;font-size:13px;opacity:.8;font-weight:500}
+.turn #qCancel{background:rgba(0,0,0,.25);color:inherit;min-height:36px;width:36px;padding:0;flex:none}
+.pl .pick{cursor:pointer;box-shadow:inset 0 0 0 2px rgba(242,180,58,.55)}
+.hand .stk{position:absolute;transform:rotate(var(--a,0deg));transform-origin:50% 120%;transition:left .2s,top .2s}
+.hand .stk .card{transform:none}
+.hand .stk .card.sel{transform:translateY(-16px)}
+.hand .stk.near .card{box-shadow:0 0 0 2px var(--gold),0 0 14px 2px rgba(242,180,58,.65)}
+.stk .cnt{position:absolute;top:-10px;right:-8px;z-index:40;background:#2a1439;color:#fff;border:2px solid #fff;border-radius:12px;padding:0 7px;font-weight:800;font-size:13px;line-height:20px}
+.stk.near .cnt{background:var(--gold);color:#2a1439}
+.openline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+#open{padding:8px 12px}
+#log{padding:8px 14px}#log div:not(:first-child){opacity:.75}
+#logMore{min-height:32px;padding:2px 10px;font-size:13px;background:transparent;color:var(--mut);margin-top:2px}
+.say.ban .sb b{font-size:17px}.say.ban.fire{background:linear-gradient(90deg,#ff7a18,#f2b43a)}
+.bsw{display:inline-block;width:14px;height:18px;border-radius:3px;margin-right:6px;vertical-align:-3px;border:2px solid #fff}
 .says{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:38;display:grid;gap:8px;width:min(92%,360px);pointer-events:none}
 .say{background:#fff;color:var(--cink);border-radius:18px;padding:8px 14px 10px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:pop .3s;transition:opacity .4s,transform .4s}
 .say.out{opacity:0;transform:translateY(-10px)}
@@ -220,12 +241,6 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   </div>
   <div class="open" id="open"></div>
   <div class="log" id="log"></div>
-  <div class="tools">
-    <button id="hideBtn">Скрыть карты</button>
-    <button id="muteBtn" style="flex:0 0 56px" aria-label="Звук">🔊</button>
-    <button id="menuBtn">Меню</button>
-  </div>
-  <p class="hostnote hostonly">Ты создатель комнаты: пока эта вкладка свёрнута, у остальных игра на паузе.</p>
 </section>
 
 <!-- SHEETS -->
@@ -253,6 +268,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <div id="avPrev"></div>
   <label>Имя<input id="pName" maxlength="16" autocomplete="nickname"></label>
   <div><span class="lbl">Язык фраз и комментариев</span><div class="seg" id="langSeg"></div></div>
+  <div><span class="lbl">Рубашка карт</span><div class="seg" id="backSeg"></div></div>
   <p>Выбери аватар:</p>
   <div class="avgrid" id="avGrid"></div>
   <div class="row"><button id="avTg" class="hidden">Фото из Telegram</button><label class="upl"><input type="file" id="avFile" accept="image/*" hidden>Загрузить фото</label></div>
@@ -276,10 +292,8 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <button class="opt" id="mCopy">Скопировать ссылку на комнату</button>
   <button class="opt" id="mPass">Передать ход следующему</button>
   <button class="opt" id="mProf">Мой профиль: имя и аватар</button>
-  <button class="opt" id="mBack"></button>
   <button class="opt hostonly" id="mAns"></button>
-  <button class="opt hostonly" id="mRedeal">Раздать заново</button>
-  <button class="opt hostonly" id="mLobby">Изменить настройки и раздать</button>
+  <button class="opt hostonly" id="mLobby">Новая партия</button>
   <button class="opt" id="mLeave">Выйти из комнаты</button>
   <button class="gold" data-close>Закрыть</button>
 </div></div>
@@ -289,7 +303,8 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
 .pickg button{background:#fff;color:var(--cink);font-size:22px;min-height:56px}
 .pickg button.r{color:var(--red)}
 .pickg button[aria-pressed=true]{background:var(--gold)}
-.pickg button small{display:block;font-size:12px;font-weight:500;color:var(--cink)}
+.pickg button small{display:block;font-size:11px;font-weight:500;color:var(--cink);white-space:nowrap}
+#askBody .pickg{grid-template-columns:repeat(4,minmax(0,1fr))}
 .qtext{font-size:26px;font-weight:800;line-height:1.15;margin:4px 0 6px}
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yn button{min-height:64px;font-size:22px}
 </style>
@@ -401,7 +416,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 let me=store.get('sd-me')||{token:Math.random().toString(36).slice(2)+Date.now().toString(36),name:''};
 store.set('sd-me',me);
 let peer=null,hostConn=null,isHost=false,G=null,V=null,conns=new Map(),sel=new Set(),lastCards=new Set(),roomCode='',retry=0,toastT,leaving=false;
-let kickArm=null,kickT=null,flipped=false,la=null,pickCount=0,pickSuits=[0,0,0,0],qKey='';
+let logOpen=false,kickArm=null,kickT=null,flipped=false,la=null,pickCount=0,pickSuits=[0,0,0,0],qKey='';
 
 /* ---------- helpers ---------- */
 const ranksOf=deck=>deck===36?R36:R52;
@@ -485,7 +500,7 @@ function invite(){const link=roomLink(),txt='Заходи играть в Сун
   if(TG){try{TGW.openTelegramLink(share);return}catch(e){}}copy(link)}
 function setNet(state,txt){$('net').className=state;$('netTxt').textContent=txt}
 function toast(t,g){const el=$('toast');el.textContent=t;el.className='toast'+(g?' g':'');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hidden'),3500)}
-function show(id){['home','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function show(id){['home','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id));$('hdrBtns').classList.toggle('hidden',id!=='game');document.body.classList.toggle('ingame',id==='game')}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('Ссылка скопирована')}catch(e){toast(t)}}
 function qTextL(q,deck){if(LANG!=='uz')return qText(q,deck);const w=(deck===36?U36:U52)[q.rank]||'',W=w[0]?w[0].toUpperCase()+w.slice(1):w;
   if(q.step===1)return 'Senda '+w+' bormi?';if(q.step===2)return W+': roppa-rosa '+q.count+' ta?';return W+': '+q.suits.map(s=>SUITS[s]).join(' ')+'?'}
@@ -778,15 +793,17 @@ const SFX={yes:()=>{tone(660,0,.12,'triangle');tone(990,.11,.2,'triangle')},no:(
 function buzz(p){try{if(TG&&tgv('6.1')){TGW.HapticFeedback.notificationOccurred(p.length>3?'success':'warning');return}navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
 /* ---------- fan layout ---------- */
-function layoutHand(){const h=$('hand'),cs=[...h.querySelectorAll('.card')];if(!cs.length){h.style.height='';return}if(h.clientWidth<100){requestAnimationFrame(layoutHand);return}
-  const W=h.clientWidth-44,n=cs.length,cw=Math.max(58,Math.min(96,W/4.2)),ch=cw*1.4;
-  const per=Math.max(4,Math.min(n,Math.floor((W-cw)/(cw*.36))+1,10)),rows=Math.ceil(n/per);
-  h.style.setProperty('--cw',cw+'px');
-  cs.forEach((el,i)=>{const row=Math.floor(i/per),k=Math.min(per,n-row*per),j=i-row*per;
-    const step=k>1?Math.min(cw*.82,(W-cw-8)/(k-1)):0,x0=22+(W-((k-1)*step+cw))/2,mid=(k-1)/2,off=j-mid,rel=mid?off/mid:0;
-    el.style.left=(x0+j*step)+'px';el.style.top=(row*(ch*.78)+18+rel*rel*12)+'px';
-    el.style.width=cw+'px';el.style.height=ch+'px';el.style.setProperty('--a',(off*Math.min(4.5,34/k))+'deg');el.style.zIndex=i+1});
-  h.style.height=(rows-1)*(ch*.78)+ch+40+'px'}
+function layoutHand(){const h=$('hand'),ss=[...h.querySelectorAll('.stk')];if(!ss.length){h.style.height='';return}if(h.clientWidth<100){requestAnimationFrame(layoutHand);return}
+  const W=h.clientWidth-24,ks=ss.map(s=>+s.dataset.k||1),S=ks.reduce((a,k)=>a+1+.3*(k-1),0),maxR=ss.length<=6?1:ss.length<=11?2:3;
+  let cw=Math.max(50,Math.min(90,W/4.3,W*1.4*maxR/S)),ws,rows;
+  const pack=()=>{ws=ks.map(k=>cw+(k-1)*cw*.3);rows=[];let row=[],sum=0;ss.forEach((s,i)=>{if(row.length&&sum+ws[i]>W*1.4){rows.push(row);row=[];sum=0}row.push(i);sum+=ws[i]});if(row.length)rows.push(row)};
+  pack();for(let t=0;t<8&&rows.length>maxR&&cw>50;t++){cw=Math.max(50,cw*.92);pack()}
+  const ch=cw*1.4,off=cw*.3;h.style.setProperty('--cw',cw+'px');
+  rows.forEach((r,ri)=>{const tot=r.reduce((a,i)=>a+ws[i],0),n=r.length,gap=n>1?Math.min(8,(W-tot)/(n-1)):0,full=tot+gap*(n-1);let x=12+(W-full)/2;const mid=(n-1)/2;
+    r.forEach((i,j)=>{const s=ss[i],rel=mid?(j-mid)/mid:0;s.style.left=x+'px';s.style.top=(ri*ch*.8+16+rel*rel*8)+'px';s.style.width=ws[i]+'px';s.style.height=ch+'px';
+      s.style.setProperty('--a',((j-mid)*Math.min(3,18/n))+'deg');s.style.zIndex=j+1;
+      [...s.querySelectorAll('.card')].forEach((c,k)=>{c.style.left=(k*off)+'px';c.style.top='0px';c.style.width=cw+'px';c.style.height=ch+'px';c.style.zIndex=k+1});x+=ws[i]+gap})});
+  h.style.height=((rows.length-1)*ch*.8+ch+34)+'px'}
 window.addEventListener('resize',()=>{if(V&&V.started)layoutHand()});
 try{document.fonts.ready.then(()=>{if(V&&V.started)layoutHand()})}catch(e){}
 
@@ -810,14 +827,16 @@ function showChest(f){const el=$('chestFx'),w=wordsOf(V.st.deck)[f.rank]||'';
   el.classList.remove('hidden');el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
   SFX.chest();if(f.tok===me.token)buzz([90,50,90,50,220]);
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),2900)}
-function showSay(f){let box=$('says');if(!box){box=document.createElement('div');box.id='says';box.className='says';document.body.appendChild(box)}
+function showSay(f){const box=laneBox();
   const el=document.createElement('div');el.className='say'+(f.k==='s'?' stk':'');
   const body=f.k==='s'?(()=>{const st=STICKERS[f.i];return st?`<div class="sv">${CHIBI.draw(st.w,st.s,st.f)}</div><b>${esc(L(st.t))}</b>`:''})():`<b>${esc(L(PHRASES[f.i]))}</b>`;
   el.innerHTML=`<div class="sh">${avHTML(f.tok,f.name,28)}<small>${esc(f.name)}</small></div><div class="sb">${body}</div>`;
   box.appendChild(el);while(box.children.length>3)box.firstChild.remove();SFX.pop();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},f.k==='s'?3400:2800)}
 function floatReact(f){const el=document.createElement('div');el.className='float';el.style.left=(8+Math.random()*72)+'%';
   el.innerHTML=`<span>${esc(f.e)}</span><small>${esc(f.name)}</small>`;document.body.appendChild(el);SFX.pop();setTimeout(()=>el.remove(),2600)}
-function banner(t,cls){const el=document.createElement('div');el.className='banner '+(cls||'');el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)}
+function laneBox(){let box=$('says');if(!box){box=document.createElement('div');box.id='says';box.className='says';document.body.appendChild(box)}return box}
+function banner(t,cls){const box=laneBox(),el=document.createElement('div');el.className='say ban '+(cls||'');el.innerHTML='<div class="sb"><b></b></div>';el.querySelector('b').textContent=t;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},2800)}
+function bannerOld(t,cls){const el=document.createElement('div');el.className='banner '+(cls||'');el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)}
 function processFx(){const list=V.fx||[],max=list.reduce((m,f)=>Math.max(m,f.id),0);
   if(lastFx===null||max<lastFx){lastFx=max;return}
   list.filter(f=>f.id>lastFx).forEach(f=>{
@@ -875,31 +894,30 @@ function nameOf(t){const p=V.players.find(p=>p.token===t);return p?p.name:'?'}
 
 function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=V.meIdx===V.turn,online=V.st.mode==='online',q=V.q;
   const over=V.players.filter(p=>p.n>0).length<2&&!(V.closed&&V.pileN);
-  $('over').classList.toggle('hidden',!over);['turn','qban'].forEach(x=>over&&$(x).classList.add('hidden'));$('turn').classList.toggle('hidden',over);document.querySelector('#game .actions').classList.toggle('hidden',over);
+  $('over').classList.toggle('hidden',!over);$('qban').classList.add('hidden');document.querySelector('#game .actions').classList.toggle('hidden',over);
   if(over){const k=JSON.stringify(V.players.map(p=>[p.name,p.ch,p.s]));if($('over').dataset.k!==k){$('over').dataset.k=k;$('over').innerHTML=resultsHTML();const ab=$('againBtn');if(ab)ab.onclick=()=>act({t:'start'})}}else $('over').dataset.k='';
   $('turn').className='turn'+(mine?' mine':'')+(over?' hidden':'');
-  $('turn').innerHTML=cur?(mine?'<b>Твой ход</b>':`<span>Ходит <b>${esc(cur.name)}</b></span>`)+'<span style="opacity:.8">'+(online?'онлайн':'оффлайн')+'</span><i class="tbar" id="tbar"></i>':'';
+  const canCancel=q&&(q.from===me.token||isHost);
+  $('turn').innerHTML=!cur?'':q?`<span class="tq">${avHTML(q.from,nameOf(q.from),26)}<span><b>${esc(nameOf(q.from))}</b> спрашивает <b>${esc(nameOf(q.to))}</b><small>${q.wait==='to'?'ждём ответа':'ответ «да» — вопрос '+(q.step+1)+' из 3'}</small></span></span>`+(canCancel?'<button id="qCancel" aria-label="Отменить вопрос">✕</button>':'')
+    :(mine?`<span><b>Твой ход</b>${online?'<small>нажми на игрока, чтобы спросить</small>':''}</span>`:`<span class="tq">${avHTML(cur.token,cur.name,26)}<span>Ходит <b>${esc(cur.name)}</b></span></span>`)+'<i class="tbar" id="tbar"></i>';
+  {const cb=$('qCancel');if(cb)cb.onclick=()=>act({t:'cancelq'})}
   const tb=$('tbar');if(tb){const tot=(V.st.timer||0)*1000;if(tot&&V.tl&&!over&&!(q&&q.wait==='to')){tb.style.transition='none';tb.style.width=(100*V.tl/tot)+'%';void tb.offsetWidth;tb.style.transition='width '+V.tl+'ms linear';tb.style.width='0%'}else tb.style.display='none'}
   if(mine&&!wasMine&&!over){SFX.turn();buzz([70,50,70])}wasMine=mine&&!over;
-  /* question banner */
-  const qb=$('qban');
-  if(q){qb.classList.remove('hidden');
-    const who=`${esc(nameOf(q.from))} → ${esc(nameOf(q.to))}`;
-    const status=q.wait==='to'?'ждём ответа':'ответ: да, ждём следующий вопрос';
-    qb.innerHTML=`<div><small>${who} · вопрос ${q.step} из 3</small><br><b>${esc(qText(q,d))}</b><br><small>${status}</small></div>`+((q.from===me.token||isHost)?'<button id="qCancel">Отменить</button>':'');
-    const cb=$('qCancel');if(cb)cb.onclick=()=>act({t:'cancelq'})}
-  else qb.classList.add('hidden');
-  $('players').innerHTML=V.players.map((p,i)=>`<div class="pl" data-tok="${esc(p.token)}"><div class="${i===V.turn?'now':''} ${p.online?'':'off'}"><b>${avHTML(p.token,p.name,24)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${p.token===me.token?' (ты)':''}</span></b><small>🂠 ${p.n} · сундучков ${p.ch}</small></div></div>`).join('');
-  $('myChests').innerHTML='<span class="mut" style="font-size:14px;margin-right:4px">Мои сундучки: '+V.chests.length+'</span>'+V.chests.map(r=>`<span class="chip">${R[r]}</span>`).join('');
+  const canPick=online&&mine&&!q&&!over&&V.cards.length;
+  $('players').innerHTML=V.players.map((p,i)=>`<div class="pl" data-tok="${esc(p.token)}"><div class="${i===V.turn?'now':''} ${p.online?'':'off'} ${canPick&&p.token!==me.token&&p.n?'pick':''}"><b>${avHTML(p.token,p.name,24)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${p.token===me.token?' (ты)':''}</span></b><small>🂠 ${p.n} · сундучков ${p.ch}</small></div></div>`).join('');
+  $('myChests').classList.toggle('hidden',!V.chests.length);
+  $('myChests').innerHTML='<span class="mut" style="font-size:14px;margin-right:4px">Мои сундучки:</span>'+V.chests.map(r=>`<span class="chip">${R[r]}</span>`).join('');
   const cards=sortCards(V.cards,d);
   [...sel].forEach(c=>{if(!V.cards.includes(c))sel.delete(c)});
   const hlRank=q&&q.to===me.token?q.rank:-1,cnt={};V.cards.forEach(c=>{const r=cardInfo(c,d).r;cnt[r]=(cnt[r]||0)+1});
-  $('hand').innerHTML=cards.length?cards.map(c=>{const{r,s}=cardInfo(c,d),art=courtArt(r,s,R);
-    const cls=flipped?'back back-'+backStyle:(('s'+s+' ')+(sel.has(c)?'sel ':'')+(r===hlRank?'hl ':'')+(cnt[r]%4===3?'near ':'')+(art?'court ':''));
-    return `<button class="card ${cls} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${flipped?'карта рубашкой вверх':R[r]+' '+SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${art?`<span class="ava">${art}</span>`:`<span class="pip">${SUITS[s]}</span>`}</span><span class="t b">${R[r]}<small>${SUITS[s]}</small></span></button>`}).join(''):'<div class="empty">Карт нет</div>';
+  const cardBtn=c=>{const{r,s}=cardInfo(c,d),art=courtArt(r,s,R);
+    const cls=flipped?'back back-'+backStyle:(('s'+s+' ')+(sel.has(c)?'sel ':'')+(r===hlRank?'hl ':'')+(art?'court ':''));
+    return `<button class="card ${cls} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${flipped?'карта рубашкой вверх':R[r]+' '+SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${art?`<span class="ava">${art}</span>`:`<span class="pip">${SUITS[s]}</span>`}</span><span class="t b">${R[r]}<small>${SUITS[s]}</small></span></button>`};
+  const groups=[];cards.forEach(c=>{const r=cardInfo(c,d).r,g=groups[groups.length-1];if(!flipped&&g&&g.r===r)g.cs.push(c);else groups.push({r,cs:[c]})});
+  $('hand').innerHTML=cards.length?groups.map(g=>`<div class="stk${!flipped&&g.cs.length%4===3?' near':''}" data-k="${g.cs.length}">${g.cs.map(cardBtn).join('')}${!flipped&&g.cs.length>1?`<span class="cnt">×${g.cs.length}</span>`:''}</div>`).join(''):'<div class="empty">Карт нет</div>';
   layoutHand();
   lastCards=new Set(V.cards);
-  $('hideBtn').textContent=flipped?'Открыть карты':'Скрыть карты';
+  $('hideBtn').textContent=flipped?'🙈':'👁';$('hideBtn').setAttribute('aria-pressed',flipped);
   /* actions */
   document.querySelectorAll('.off-only').forEach(b=>b.classList.toggle('hidden',online));
   if(!online){$('next').classList.toggle('hidden',!!V.closed);$('draw').classList.toggle('hidden',!V.closed)}
@@ -911,8 +929,10 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   $('askBtn').textContent=mine?(q?'Идёт вопрос…':'Спросить'):'Ждём свой ход';
   /* open deck */
   if(V.closed){$('open').innerHTML=`<h4>Колода · ${V.pileN}</h4>`+(V.pileN?`<div class="pile">${[...Array(Math.min(V.pileN,6)).keys()].map(i=>`<i class="back-${backStyle}" style="left:${i*5}px;top:${-i*2}px"></i>`).join('')}<span>${V.pileN} карт в закрытой колоде. Ошибся с вопросом — берёшь одну.</span></div>`:'<span class="mut" style="font-size:14px">Колода пуста</span>')}
-  else $('open').innerHTML=`<h4>Открытые карты · ${V.open.length}</h4>`+(V.open.length?'<div class="og">'+sortCards(V.open,d).map(c=>mini(c,d)).join('')+'</div>':'<span class="mut" style="font-size:14px">Все карты розданы</span>');
-  $('log').innerHTML=V.log.map(l=>`<div>${esc(l)}</div>`).join('')||'<div>Здесь будет история ходов</div>';
+  else $('open').innerHTML=V.open.length?`<div class="openline"><span>Открыто:</span>${sortCards(V.open,d).map(c=>mini(c,d)).join('')}</div>`:'';
+  $('open').classList.toggle('hidden',!V.closed&&!V.open.length);
+  $('log').innerHTML=(logOpen?V.log:V.log.slice(0,1)).map(l=>`<div>${esc(l)}</div>`).join('')+(V.log.length>1?`<button id="logMore">${logOpen?'Свернуть ▴':'История ▾'}</button>`:'');
+  {const lm=$('logMore');if(lm)lm.onclick=()=>{logOpen=!logOpen;renderGame()}}
   document.querySelectorAll('.hostonly').forEach(b=>b.classList.toggle('hidden',!isHost));
   $('reacts').innerHTML=['😂','😱','👏','🤔','🔥'].map(e=>`<button data-e="${e}" aria-label="Реакция ${e}">${e}</button>`).join('')+'<button data-chat="1" class="chatb" aria-label="Фразы и стикеры">💬</button>';
   $('muteBtn').textContent=muted?'🔇':'🔊';
@@ -974,13 +994,15 @@ $('ansBody').onclick=e=>{const t=e.target.closest('button');if(!t||t.dataset.a==
 $('ans').addEventListener('click',e=>{if(e.target===$('ans'))$('ans').classList.add('hidden')});
 
 /* ---------- UI events ---------- */
-let avPick=null,langPick='ru';
+let avPick=null,langPick='ru',backPick='chest';
+function drawBack(){$('backSeg').innerHTML=[['chest','Сундук'],['ikat','Атлас'],['stars','Ночь']].map(([k,t])=>`<button type="button" data-b="${k}" aria-pressed="${backPick===k}"><i class="bsw back-${k}"></i>${t}</button>`).join('')}
 function drawLang(){$('langSeg').innerHTML=[['ru','Русский'],['uz','O‘zbekcha']].map(([k,t])=>`<button type="button" data-l="${k}" aria-pressed="${langPick===k}">${t}</button>`).join('')}
 function renderAvBtn(){$('avBtn').innerHTML=avHTML(me.token,me.name||$('name').value,58)}
-function openProfile(){avPick=Object.assign({},me.avatar);langPick=LANG;drawLang();$('pName').value=me.name||$('name').value||'';
+function openProfile(){avPick=Object.assign({},me.avatar);langPick=LANG;drawLang();backPick=backStyle;drawBack();$('pName').value=me.name||$('name').value||'';
   $('avTg').classList.toggle('hidden',!TG_PHOTO);drawAvGrid();$('avSheet').classList.remove('hidden')}
 function drawAvGrid(){const sv=me.avatar;me.avatar=avOk(avPick)||sv;$('avPrev').innerHTML=avHTML(me.token,$('pName').value,84);me.avatar=sv;$('avGrid').innerHTML=AV_E.map((e,i)=>`<button type="button" data-i="${i}" style="background:${AV_C[i%AV_C.length]}" aria-pressed="${avPick&&avPick.t==='e'&&avPick.e===e}">${e}</button>`).join('')}
 $('avBtn').onclick=openProfile;
+$('backSeg').onclick=e=>{const b=e.target.closest('button');if(b){backPick=b.dataset.b;drawBack()}};
 $('langSeg').onclick=e=>{const b=e.target.closest('button');if(b){langPick=b.dataset.l;drawLang()}};$('mProf').onclick=()=>{$('menu').classList.add('hidden');openProfile()};
 $('avGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;avPick={t:'e',e:AV_E[i],c:i%AV_C.length};drawAvGrid()};
 $('avTg').onclick=()=>{avPick={t:'tg',u:TG_PHOTO};drawAvGrid();toast('Выбрано фото из Telegram')};
@@ -989,7 +1011,7 @@ $('avFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
     c.getContext('2d').drawImage(img,x,y,k,k,0,0,S,S);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>15000&&q>.3){q-=.15;d=c.toDataURL('image/jpeg',q)}
     URL.revokeObjectURL(url);avPick={t:'img',d};drawAvGrid();toast('Фото загружено')};img.onerror=()=>toast('Не удалось открыть картинку');img.src=url;e.target.value=''};
 $('avSave').onclick=()=>{const n=$('pName').value.trim().slice(0,16);if(!n){toast('Напиши имя');return}const a=avOk(avPick);
-  me.name=n;if(a){me.avatar=a;me.avSet=true}store.set('sd-me',me);LANG=langPick;store.set('sd-lang',LANG);if(V)render();$('name').value=n;renderAvBtn();$('avSheet').classList.add('hidden');
+  me.name=n;if(a){me.avatar=a;me.avSet=true}store.set('sd-me',me);LANG=langPick;store.set('sd-lang',LANG);backStyle=backPick;store.set('sd-back',backStyle);if(V)render();$('name').value=n;renderAvBtn();$('avSheet').classList.add('hidden');
   if(roomCode){if(isHost){const p=hp(me.token);if(p){if(p.name!==n)log(p.name+' теперь '+n);p.name=n}setAv(me.token,me.avatar);sync()}else act({t:'profile',name:n,av:me.avatar})}};
 ['avSheet','chatSheet'].forEach(id=>{const s=$(id);s.addEventListener('click',e=>{if(e.target===s||e.target.hasAttribute('data-close'))s.classList.add('hidden')})});
 $('name').addEventListener('input',renderAvBtn);
@@ -1025,13 +1047,13 @@ $('chatTabs').onclick=e=>{const b=e.target.closest('button');if(b){chatTab=b.dat
 $('chatBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;act({t:'say',k:chatTab,i:+b.dataset.i});$('chatSheet').classList.add('hidden')};
 $('muteBtn').onclick=()=>{muted=!muted;store.set('sd-mute',muted);$('muteBtn').textContent=muted?'🔇':'🔊';if(!muted)SFX.pop()};
 const BACKS={chest:'Золотой сундук',ikat:'Атлас',stars:'Ночное небо'};
-$('mBack').onclick=()=>{const k=Object.keys(BACKS);backStyle=k[(k.indexOf(backStyle)+1)%k.length];store.set('sd-back',backStyle);$('mBack').textContent='Рубашка карт: '+BACKS[backStyle];renderGame()};
 $('askBtn').onclick=()=>{la={step:'who'};renderAsk()};
+$('players').onclick=e=>{const pl=e.target.closest('.pl');if(!pl||!V||V.st.mode!=='online'||V.meIdx!==V.turn||V.q)return;const t=pl.dataset.tok,p=V.players.find(x=>x.token===t);
+  if(!p||t===me.token||!p.n)return;la={step:'rank',to:t};renderAsk()};
 $('hideBtn').onclick=()=>{flipped=!flipped;sel.clear();renderGame()};
-$('menuBtn').onclick=()=>{$('mAns').textContent=V.st.answers==='auto'?'Ответы: автоматически → сделать «отвечают сами»':'Ответы: отвечают сами → сделать автоматически';$('mAns').classList.toggle('hidden',!isHost||V.st.mode!=='online');$('mBack').textContent='Рубашка карт: '+({chest:'Золотой сундук',ikat:'Атлас',stars:'Ночное небо'})[backStyle];$('menuInfo').textContent=`Комната ${V.code} · ${V.st.mode==='online'?'онлайн':'оффлайн'} · колод: ${V.nd} по ${V.st.deck} карт · по ${V.per||V.st.hand} на руку`;$('menu').classList.remove('hidden')};
+$('menuBtn').onclick=()=>{$('mAns').textContent=V.st.answers==='auto'?'Ответы: автоматически → сделать «отвечают сами»':'Ответы: отвечают сами → сделать автоматически';$('mAns').classList.toggle('hidden',!isHost||V.st.mode!=='online');$('mPass').classList.toggle('hidden',!(V.meIdx===V.turn||isHost));$('menuInfo').textContent=`Комната ${V.code} · ${V.st.mode==='online'?'онлайн':'оффлайн'} · колод: ${V.nd} по ${V.st.deck} карт · по ${V.per||V.st.hand} на руку`;$('menu').classList.remove('hidden')};
 $('mPass').onclick=()=>{act({t:'pass'});$('menu').classList.add('hidden')};
 $('mAns').onclick=()=>{act({t:'ansmode'});$('menu').classList.add('hidden')};
-$('mRedeal').onclick=()=>{act({t:'start'});$('menu').classList.add('hidden')};
 $('mLobby').onclick=()=>{act({t:'lobby'});$('menu').classList.add('hidden')};
 $('mLeave').onclick=()=>{$('menu').classList.add('hidden');askLeave()};
 function askLeave(){if(!isHost){leave();return}const others=G.players.filter(p=>p.token!==me.token&&!p.bot).length;if(!others){leave();return}$('confirm').classList.remove('hidden')}

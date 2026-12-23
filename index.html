@@ -568,6 +568,11 @@ function handle(token,m){
     log(p.name+' → '+to.name+': '+cs.map(cardName).join(' '));checkChests(to);
     sendTo(to.token,{t:'got',from:p.name,cards:cs})}
   if(m.t==='draw'&&G.started&&closed()&&isTurn&&G.pile.length){clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;drawFor(p);advance();log('Ход переходит к '+G.players[G.turn].name)}
+  if(m.t==='bye'&&token!==me.token){
+    if(!G.started)removePlayer(p,'выходит');
+    else if(G.st.mode==='online'&&!hostOver())subBot(p,'игрок вышел — дальше играет бот');
+    else removePlayer(p,'выходит из игры — карты ушли в открытые');
+    return}
   if(m.t==='say'&&G.started){const k=m.k==='s'?'s':'p',i=m.i|0,lst=k==='s'?STICKERS:PHRASES,now=Date.now();if(i>=0&&i<lst.length&&now-(p.lastS||0)>1500){p.lastS=now;fx('say',{tok:p.token,name:p.name,k,i})}}
   if(m.t==='react'&&G.started){const E=['😂','😱','👏','🤔','🔥','😭'];const now=Date.now();if(E.includes(m.e)&&now-(p.lastR||0)>700){p.lastR=now;fx('react',{e:m.e,name:p.name})}}
   if(m.t==='pass'&&G.started&&(isTurn||token===me.token)){clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;advance();log('Ход переходит к '+G.players[G.turn].name)}
@@ -589,12 +594,10 @@ function handle(token,m){
     if(G.q&&G.q.wait==='to'){clearTimeout(qTimer);const q=G.q;qTimer=setTimeout(()=>{if(G&&G.q===q&&q.wait==='to'){resolve(q);sync()}},G.st.answers==='auto'?1400:30000)}}
   if(m.t==='start'){if(G.players.length)deal()}
   if(m.t==='addbot'&&!G.started){addBot()}
-  if(m.t==='sub'&&G.started&&G.st.mode==='online'){const k=hp(m.who);if(k&&!k.bot&&!k.online&&k.token!==me.token){k.bot=true;k.subbed=true;k.name='🤖 '+k.name.replace(/^🤖 /,'');log(k.name+': бот играет вместо отключившегося игрока')}}
-  if(m.t==='kick'&&m.who!==me.token){const k=hp(m.who);if(!k)return;
-    if(G.q&&(G.q.from===k.token||G.q.to===k.token)){clearTimeout(qTimer);G.q=null;G.flash=null}
-    const cur=G.players[G.turn];G.players=G.players.filter(q=>q.token!==k.token);
-    if(G.started){G.pile.push(...k.cards);shuffle(G.pile);const i=G.players.indexOf(cur);G.turn=i>=0?i:Math.min(G.turn,G.players.length-1);if(i<0)advance(true);log(k.name+' удалён(а) из игры')}
-    const c=conns.get(k.token);if(c){try{c.send({t:'err',msg:'Создатель комнаты удалил тебя из игры.'})}catch(e){}conns.delete(k.token);setTimeout(()=>{try{c.close()}catch(e){}},500)}}
+  if(m.t==='sub'&&G.started&&G.st.mode==='online'){const k=hp(m.who);if(k&&!k.online&&k.token!==me.token)subBot(k,'бот играет вместо отключившегося игрока')}
+  if(m.t==='kick'&&m.who!==me.token){const k=hp(m.who);if(!k)return;const c=conns.get(k.token);
+    removePlayer(k,'удалён(а) из игры');
+    if(c){try{c.send({t:'err',msg:'Создатель комнаты удалил тебя из игры.'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500)}}
   if(m.t==='lobby'){G.started=false;G.q=null;G.players.forEach(q=>{q.cards=[];q.chests=[]});G.pile=[];G.log=[]}
 }
 function viewFor(token){const i=G.players.findIndex(p=>p.token===token),p=G.players[i];
@@ -635,6 +638,12 @@ function scheduleBot(){if(!G||!G.started)return;const q=G.q,cur=G.players[G.turn
 function setAv(tok,a){G.avs=G.avs||{};if(JSON.stringify(G.avs[tok])===JSON.stringify(a))return;G.avs[tok]=a;avDirty=true}
 let avDirty=true;
 function sendAvs(force){if(!avDirty&&!force)return;avDirty=false;AVS=Object.assign({},G.avs||{});G.players.forEach(p=>{if(!p.bot&&p.token!==me.token)sendTo(p.token,{t:'avs',m:G.avs||{}})})}
+function removePlayer(k,why){if(G.q&&(G.q.from===k.token||G.q.to===k.token)){clearTimeout(qTimer);G.q=null;G.flash=null}
+  const cur=G.players[G.turn];G.players=G.players.filter(q=>q.token!==k.token);
+  if(G.started){G.pile.push(...k.cards);shuffle(G.pile);const i=G.players.indexOf(cur);G.turn=i>=0?i:Math.min(G.turn,G.players.length-1);if(i<0)advance(true);log(k.name+' '+why)}
+  conns.delete(k.token)}
+function subBot(k,why){if(k.bot)return;k.bot=true;k.subbed=true;k.online=false;k.name='🤖 '+k.name.replace(/^🤖 /,'');log(k.name+': '+why);fx('subbed',{name:k.name});
+  if(G.q&&G.q.from===k.token&&G.q.wait==='from')botKey=''}
 function hostOver(){return G.players.filter(p=>p.cards.length).length<2&&!(closed()&&G.pile.length)}
 function sync(){if(G.started){const k=G.turn+'|'+(G.q?G.q.step+G.q.wait:'')+'|'+G.started;if(k!==G.tkey){G.tkey=k;G.turnAt=Date.now();G.turnEnds=G.st.timer&&!hostOver()?Date.now()+G.st.timer*1000:0}}else G.tkey='';
   sendAvs();store.set('sd-host',G);G.players.forEach(p=>{if(!p.bot)sendTo(p.token,{t:'state',v:viewFor(p.token)})});scheduleBot()}
@@ -676,7 +685,7 @@ function startHost(code,restore){isHost=true;roomCode=code;G=restore||newGame(co
     if(stuck&&!stuck.bot&&stuck.token!==me.token&&!stuck.online&&now-Math.max(stuck.offAt||now,G.turnAt||0)>15000){
       const nm=stuck.name;clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;advance();G.tkey='';
       log('📵 '+nm+' не в сети — ход переходит к '+G.players[G.turn].name);fx('timeout',{name:nm,off:1});sync();return}
-    if(now-(G.lastAlertR||0)>20000&&G.players.some(p=>p.offAt&&now-p.offAt>120000&&!p.bot)){G.lastAlertR=now;render()}
+    if(G.st.mode==='online'){let ch=false;G.players.forEach(p=>{if(!p.bot&&p.token!==me.token&&p.offAt&&now-p.offAt>60000){subBot(p,'не в сети больше минуты — вместо него играет бот');ch=true}});if(ch){sync();return}}
     if(!G.st.timer||!G.turnEnds)return;
     if(now<G.turnEnds||(q&&q.wait==='to'))return;
     const nm=G.players[G.turn].name;clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;advance();G.tkey='';
@@ -843,6 +852,7 @@ function processFx(){const list=V.fx||[],max=list.reduce((m,f)=>Math.max(m,f.id)
     if(f.type==='move')flyCards(f);
     if(f.type==='chest')setTimeout(()=>showChest(f),V.st.mode==='online'?1100:200);
     if(f.type==='react')floatReact(f);
+    if(f.type==='subbed')banner((LANG==='uz'?'🤖 Bot o‘ynaydi: ':'🤖 Вместо игрока играет бот: ')+f.name.replace(/^🤖 /,''));
     if(f.type==='say')showSay(f);
     if(f.type==='streak')setTimeout(()=>{banner('🔥 '+f.name+' в ударе! '+f.n+' подряд','fire');SFX.fire()},1300);
     if(f.type==='timeout'){banner(f.off?'📵 '+f.name+' не в сети, ход дальше':'⏰ '+f.name+': время вышло');SFX.no()}});
@@ -936,7 +946,7 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   document.querySelectorAll('.hostonly').forEach(b=>b.classList.toggle('hidden',!isHost));
   $('reacts').innerHTML=['😂','😱','👏','🤔','🔥'].map(e=>`<button data-e="${e}" aria-label="Реакция ${e}">${e}</button>`).join('')+'<button data-chat="1" class="chatb" aria-label="Фразы и стикеры">💬</button>';
   $('muteBtn').textContent=muted?'🔇':'🔊';
-  const ha=$('hAlert'),gone=isHost&&online&&!over?V.players.filter(p=>!p.bot&&p.token!==me.token&&p.off>120000):[];
+  const ha=$('hAlert'),gone=[];
   ha.classList.toggle('hidden',!gone.length);
   if(gone.length)ha.innerHTML=gone.map(p=>`<div><span><b>${esc(p.name)}</b> не в сети ${Math.floor(p.off/60000)} мин.</span><button data-sub="${esc(p.token)}">Заменить ботом</button></div>`).join('');
   renderAsk();renderAns();renderFlash();processFx()}
@@ -1056,7 +1066,7 @@ $('mPass').onclick=()=>{act({t:'pass'});$('menu').classList.add('hidden')};
 $('mAns').onclick=()=>{act({t:'ansmode'});$('menu').classList.add('hidden')};
 $('mLobby').onclick=()=>{act({t:'lobby'});$('menu').classList.add('hidden')};
 $('mLeave').onclick=()=>{$('menu').classList.add('hidden');askLeave()};
-function askLeave(){if(!isHost){leave();return}const others=G.players.filter(p=>p.token!==me.token&&!p.bot).length;if(!others){leave();return}$('confirm').classList.remove('hidden')}
+function askLeave(){if(!isHost){if(hostConn&&hostConn.open){try{hostConn.send({t:'bye'})}catch(e){}setTimeout(()=>leave(),250)}else leave();return}const others=G.players.filter(p=>p.token!==me.token&&!p.bot).length;if(!others){leave();return}$('confirm').classList.remove('hidden')}
 $('cYes').onclick=()=>{$('confirm').classList.add('hidden');conns.forEach(c=>{try{c.send({t:'closed'})}catch(e){}});setTimeout(()=>leave(),300)};
 $('cNo').onclick=()=>$('confirm').classList.add('hidden');
 ['giveSheet','menu'].forEach(id=>{const s=$(id);s.addEventListener('click',e=>{if(e.target===s||e.target.hasAttribute('data-close'))s.classList.add('hidden')})});

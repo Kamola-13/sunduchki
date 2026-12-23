@@ -13,7 +13,7 @@ function layoutHand(){const h=$('hand'),ss=[...h.querySelectorAll('.stk')];if(!s
   const ch=cw*1.4,off=cw*.3;h.style.setProperty('--cw',cw+'px');
   rows.forEach((r,ri)=>{const tot=r.reduce((a,i)=>a+ws[i],0),n=r.length,gap=n>1?Math.min(8,(W-tot)/(n-1)):0,full=tot+gap*(n-1);let x=12+(W-full)/2;const mid=(n-1)/2;
     r.forEach((i,j)=>{const s=ss[i],rel=mid?(j-mid)/mid:0;s.style.left=x+'px';s.style.top=(ri*ch*.8+16+rel*rel*8)+'px';s.style.width=ws[i]+'px';s.style.height=ch+'px';
-      s.style.setProperty('--a',((j-mid)*Math.min(3,18/n))+'deg');s.style.zIndex=j+1;
+      s.style.setProperty('--a',((j-mid)*Math.min(3,18/n))+'deg');s.style.zIndex=ri*50+j+1;
       [...s.querySelectorAll('.card')].forEach((c,k)=>{c.style.left=(k*off)+'px';c.style.top='0px';c.style.width=cw+'px';c.style.height=ch+'px';c.style.zIndex=k+1});x+=ws[i]+gap})});
   h.style.height=((rows.length-1)*ch*.8+ch+34)+'px'}
 window.addEventListener('resize',()=>{if(V&&V.started)layoutHand()});

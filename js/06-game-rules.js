@@ -38,12 +38,12 @@ function resolve(q){clearTimeout(qTimer);const p=hp(q.to),from=hp(q.from),truth=
   if(from&&from.bot&&(!truth||q.step===3))botReact(from,truth?['😂','🔥','👏']:['😭','🤔','😱'],truth?.5:.3);
   if(G.flash)G.flash.ans=truth;
   if(!p){G.q=null;advance();return}
-  if(!truth){if(from){stat(from).ms++;stat(from).run=(stat(from).run||0)+1;const cat=stat(from).run>=3?'miss3':'no';if(G.flash)G.flash.cm=[cat,ri(COMMENTS[cat])];if(from.bot&&Math.random()<.2)botSay(from,5)}G.streak=null;G.q=null;log('L_no',p.name);let ex='';
+  if(!truth){if(from){stat(from).ms++;stat(from).run=(stat(from).run||0)+1;const cat=stat(from).run>=3?'miss3':'no';if(G.flash)G.flash.cm=[cat,ri(COMMENTS[cat])];if(from.bot&&Math.random()<.2)botSay(from,3)}G.streak=null;G.q=null;log('L_no',p.name);let ex='';
     if(from&&deckClosed()&&G.pile.length){drawFor(from);ex=from.name+' берёт карту из колоды. ';if(G.flash)G.flash.xd=from.name}
     advance();log('L_next',G.players[G.turn].name);if(G.flash){G.flash.extra=ex+'Ход переходит к '+G.players[G.turn].name;G.flash.xn=G.players[G.turn].name}return}
   if(q.step<3){q.wait='from';log('L_yes',p.name);return}
   const have=rankCards(p,q.rank);
-  p.cards=p.cards.filter(c=>!have.includes(c));if(from){from.cards.push(...have);stat(from).tk++;stat(from).run=0;if(G.turnQs===1)stat(from).snipe=(stat(from).snipe||0)+1;stat(p).gv+=have.length;{const cat=have.length>=3?'big':'take';if(G.flash)G.flash.cm=[cat,ri(COMMENTS[cat])]}if(from.bot&&Math.random()<.25)botSay(from,Math.random()<.5?10:11);fx('move',{from:p.token,to:from.token,cards:have});
+  p.cards=p.cards.filter(c=>!have.includes(c));if(from){from.cards.push(...have);stat(from).tk++;stat(from).run=0;if(G.turnQs===1)stat(from).snipe=(stat(from).snipe||0)+1;stat(p).gv+=have.length;{const cat=have.length>=3?'big':'take';if(G.flash)G.flash.cm=[cat,ri(COMMENTS[cat])]}if(from.bot&&Math.random()<.25)botSay(from,Math.random()<.5?2:7);fx('move',{from:p.token,to:from.token,cards:have});
     G.streak=G.streak&&G.streak.tok===from.token?{tok:from.token,n:G.streak.n+1}:{tok:from.token,n:1};if(G.streak.n>=3){stat(from).fire=1;fx('streak',{name:from.name,n:G.streak.n})}log('L_take',p.name,from.name,have.map(cardName).join(' '));if(G.flash){G.flash.extra=from.name+' забирает '+have.map(cardName).join(' ');G.flash.xt=from.name;G.flash.xc=have}checkChests(from);sendTo(from.token,{t:'got',from:p.name,cards:have})}
   G.q=null;if(from&&!from.cards.length&&deckClosed()&&G.pile.length)drawFor(from,' (кончились карты)');else if(from&&!canAct(from))advance()}
 function handle(token,m){

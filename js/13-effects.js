@@ -21,12 +21,21 @@ function showChest(f){const el=$('chestFx'),w=wordsOf(V.st.deck)[f.rank]||'';
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),2900)}
 function floatSticker(f){const st=STICKERS[f.i];if(!st)return;const el=document.createElement('div');el.className='float fst';el.style.left=(10+Math.random()*58)+'%';
   el.innerHTML=`<span class="sv">${stickerHead(f.i)}</span><b>${esc(L(st.t))}</b><small>${esc(f.name)}</small>`;document.body.appendChild(el);SFX.pop();setTimeout(()=>el.remove(),2900)}
-function showSay(f){if(f.k==='s'){floatSticker(f);return}const box=laneBox();
+let quiet=!!store.get('sd-quiet');
+function chipBubble(f){const txt=L(PHRASES[f.i]);if(!txt)return;
+  document.querySelectorAll('.pbub').forEach(x=>{if(x.dataset.tok===f.tok)x.remove()});
+  const el=document.createElement('div');el.className='pbub';el.dataset.tok=f.tok;
+  const strip=$('players').getBoundingClientRect(),chip=f.tok===me.token?null:[...document.querySelectorAll('.pl')].find(x=>x.dataset.tok===f.tok);
+  let r=chip&&chip.getBoundingClientRect();const visible=r&&!$('game').classList.contains('hidden')&&r.right>strip.left+20&&r.left<strip.right-20&&r.bottom>0;
+  if(visible){el.innerHTML=`<b>${esc(txt)}</b>`;el.style.left=Math.max(8,Math.min(innerWidth-208,r.left+6))+'px';el.style.top=(r.bottom+4)+'px'}
+  else{const rr=$('reacts').getBoundingClientRect();el.classList.add('low');el.innerHTML=`${avHTML(f.tok,f.name,22)}<span><small>${esc(f.name)}</small><b>${esc(txt)}</b></span>`;el.style.left='50%';el.style.top=Math.max(70,rr.top-52)+'px'}
+  document.body.appendChild(el);SFX.pop();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),350)},2600)}
+function showSay(f){if(quiet&&f.tok!==me.token)return;if(f.k==='s'){floatSticker(f);return}if(f.k==='p'){chipBubble(f);return}const box=laneBox();
   const el=document.createElement('div');el.className='say'+(f.k==='s'?' stk':'');
   const body=f.k==='s'?(()=>{const st=STICKERS[f.i];return st?`<div class="sv">${CHIBI.draw(st.w,st.s,st.f)}</div><b>${esc(L(st.t))}</b>`:''})():`<b>${esc(L(PHRASES[f.i]))}</b>`;
   el.innerHTML=`<div class="sh">${avHTML(f.tok,f.name,28)}<small>${esc(f.name)}</small></div><div class="sb">${body}</div>`;
   box.appendChild(el);while(box.children.length>3)box.firstChild.remove();SFX.pop();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},f.k==='s'?3400:2800)}
-function floatReact(f){const el=document.createElement('div');el.className='float';el.style.left=(8+Math.random()*72)+'%';
+function floatReact(f){if(quiet&&f.name!==me.name)return;const el=document.createElement('div');el.className='float';el.style.left=(8+Math.random()*72)+'%';
   el.innerHTML=`<span>${esc(f.e)}</span><small>${esc(f.name)}</small>`;document.body.appendChild(el);SFX.pop();setTimeout(()=>el.remove(),2600)}
 function laneBox(){let box=$('says');if(!box){box=document.createElement('div');box.id='says';box.className='says';document.body.appendChild(box)}return box}
 function banner(t,cls){const box=laneBox(),el=document.createElement('div');el.className='say ban '+(cls||'');el.innerHTML='<div class="sb"><b></b></div>';el.querySelector('b').textContent=t;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},2800)}

@@ -288,3 +288,13 @@ details .rulelist{color:var(--mut);margin-bottom:14px}
 .startbar button:disabled{opacity:1;background:var(--bg3);color:var(--mut)}
 .hdr #netTxt{font-size:12px;max-width:110px;line-height:1.2}
 .reacts .qst small{overflow-wrap:anywhere;hyphens:auto;font-size:10.5px}
+
+/* фразы: облачко у аватарки, короткий список «таблетками» */
+.pbub{position:fixed;z-index:38;max-width:200px;background:#fff;color:var(--cink);border-radius:14px;padding:6px 12px;box-shadow:0 8px 20px rgba(0,0,0,.35);pointer-events:none;animation:pop .25s;transition:opacity .35s}
+.pbub::before{content:"";position:absolute;top:-6px;left:18px;border:6px solid transparent;border-top:0;border-bottom-color:#fff}
+.pbub b{font-size:14px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbub.low{transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:min(92vw,320px)}
+.pbub.low::before{display:none}.pbub.low small{display:block;font-size:11px;color:#6b5a78}
+.pbub.out{opacity:0}
+.phgrid{display:flex!important;flex-wrap:wrap;gap:8px}
+.phgrid button{flex:0 0 auto;border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600;background:var(--bg3)}

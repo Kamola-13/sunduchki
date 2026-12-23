@@ -6,14 +6,10 @@ const PHRASES=[
   ['Ну давай, давай 😏','Qani, qani 😏'],
   ['Отдавай мои карты!','Kartalarimni ber!'],
   ['Я так и знал(а)','Bilgandim!'],
-  ['Блефую? 🤫','Aldayapmanmi? 🤫'],
-  ['Это была ловушка','Bu tuzoq edi'],
   ['Не моя игра 😭','Bugun omadim yo‘q 😭'],
-  ['Ой! 😱','Voy! 😱'],
   ['Огонь! 🔥','Zo‘r! 🔥'],
   ['Думаю… 🤔','O‘ylayapman… 🤔'],
   ['Быстрее! ⏰','Tezroq! ⏰'],
-  ['Спасибо за карты 😇','Kartalar uchun rahmat 😇'],
   ['Сундук будет мой!','Sandiq meniki bo‘ladi!'],
 ];
 const STICKERS=[
@@ -110,6 +106,7 @@ const UI={
   menu:['Меню','Menyu'], m_copy:['Скопировать ссылку на комнату','Xona havolasini nusxalash'], m_pass:['Передать ход следующему','Navbatni keyingisiga berish'],
   m_prof:['Мой профиль: имя и аватар','Profil: ism va avatar'], m_new:['Новая партия','Yangi o‘yin'],
   ans_auto:['Ответы: автоматически → пусть отвечают сами','Javoblar: avtomatik → o‘yinchilar o‘zi javob bersin'], ans_manual:['Ответы: отвечают сами → сделать автоматически','Javoblar: o‘yinchilar o‘zi → avtomatik qilish'],
+  m_quiet_off:['🔕 Тихий режим — спрятать чат','🔕 Jim rejim — chatni yashirish'], m_quiet_on:['🔔 Снова показывать чат','🔔 Chatni yana ko‘rsatish'], quiet_on_t:['Тихий режим: чужие фразы и стикеры спрятаны','Jim rejim: boshqalarning iboralari va stikerlari yashirildi'],
   menu_info:['Комната {0} · игроков: {1} · по {2} карт','Xona {0} · o‘yinchilar: {1} · {2} tadan karta'],
   tabs_s:['Стикеры','Stikerlar'], tabs_p:['Фразы','Iboralar'], tabs_e:['Эмодзи','Emoji'],
   pause_t:['Связь с комнатой прервалась','Xona bilan aloqa uzildi'], pause_s:['Скорее всего, создатель свернул игру. Всё продолжится, как только он вернётся.','Ehtimol, xona egasi o‘yinni yig‘ib qo‘ydi. U qaytishi bilan hammasi davom etadi.'],

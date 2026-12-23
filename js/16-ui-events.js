@@ -58,7 +58,7 @@ $('askBtn').onclick=()=>{la={step:'who'};renderAsk()};
 $('players').onclick=e=>{const pl=e.target.closest('.pl');if(!pl||!V||V.st.mode!=='online'||V.meIdx!==V.turn||V.q)return;const t=pl.dataset.tok,p=V.players.find(x=>x.token===t);
   if(!p||t===me.token||!p.n)return;la={step:'rank',to:t};renderAsk()};
 $('hideBtn').onclick=()=>{flipped=!flipped;sel.clear();renderGame()};
-$('menuBtn').onclick=()=>{$('mQuiet').textContent=t(quiet?'m_quiet_on':'m_quiet_off');$('mAns').textContent=t(V.st.answers==='auto'?'ans_auto':'ans_manual');$('mAns').classList.toggle('hidden',!isHost||V.st.mode!=='online');$('mPass').classList.toggle('hidden',!(V.meIdx===V.turn||isHost));$('menuInfo').textContent=t('menu_info',V.code,V.players.length,V.per||V.st.hand);$('menu').classList.remove('hidden')};
+$('menuBtn').onclick=()=>{$('mQuiet').textContent=t(quiet?'mi_q_on':'mi_q_off');$('mAns').textContent=t(V.st.answers==='auto'?'mi_auto_on':'mi_auto_off');$('mAns').classList.toggle('hidden',!isHost||V.st.mode!=='online');$('mPass').classList.toggle('hidden',!(V.meIdx===V.turn||isHost));$('menuInfo').textContent=t('menu_info',V.code,V.players.length,V.per||V.st.hand);$('menu').classList.remove('hidden')};
 $('mQuiet').onclick=()=>{quiet=!quiet;store.set('sd-quiet',quiet);$('menu').classList.add('hidden');toast(quiet?t('quiet_on_t'):t('m_quiet_on').replace('🔔 ',''))};
 $('mPass').onclick=()=>{act({t:'pass'});$('menu').classList.add('hidden')};
 $('mAns').onclick=()=>{act({t:'ansmode'});$('menu').classList.add('hidden')};

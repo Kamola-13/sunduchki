@@ -72,7 +72,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <details>
     <summary>Правила коротко</summary>
     <ol>
-      <li>Все карты раздаются поровну, а остаток лежит открыто — его видят все.</li>
+      <li>Все карты раздаются поровну, а остаток лежит открыто. Если у тебя 3 карты одного достоинства, а четвёртая открыта — она сама переходит к тебе и закрывает сундук.</li>
       <li>В свой ход спрашиваешь любого игрока о любом достоинстве: «У тебя есть короли?»</li>
       <li>Если есть — угадываешь, сколько их, а потом их масти. Угадал всё — забираешь карты и ходишь снова. Ошибся на любом шаге — ход переходит к следующему (если колода закрытая, сначала берёшь из неё карту).</li>
       <li>Четыре карты одного достоинства — сундучок, он выкладывается сам.</li>
@@ -123,7 +123,7 @@ body.ingame #netTxt{display:none}
 .hand .stk.peek .card{transition:left .2s}
 .stk.near .cnt{background:var(--gold);color:#2a1439}
 .openline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
-#open{padding:8px 12px}
+#open{padding:8px 12px;margin:0 0 8px}
 #log{padding:8px 14px}#log div:not(:first-child){opacity:.75}
 #logMore{min-height:32px;padding:2px 10px;font-size:13px;background:transparent;color:var(--mut);margin-top:2px}
 .say.ban .sb b{font-size:17px}.say.ban.fire{background:linear-gradient(90deg,#ff7a18,#f2b43a)}
@@ -232,6 +232,7 @@ body.ingame #netTxt{display:none}
   <div class="qban hidden" id="qban"></div>
   <div class="halert hidden" id="hAlert"></div>
   <div class="players" id="players"></div>
+  <div class="open" id="open"></div>
   <div class="chests" id="myChests"></div>
   <div class="hand" id="hand"></div>
   <div class="actions">
@@ -241,7 +242,6 @@ body.ingame #netTxt{display:none}
     <button class="gold off-only" id="draw">Взять из колоды</button>
     <button class="gold on-only" id="askBtn" style="grid-column:1/-1">Спросить</button>
   </div>
-  <div class="open" id="open"></div>
   <div class="log" id="log"></div>
 </section>
 
@@ -535,7 +535,10 @@ function stat(p){return p.stat||(p.stat={tk:0,ms:0,gv:0})}
 const ri=a=>Math.floor(Math.random()*a.length);
 function cardName(c){const{r,s}=cardInfo(c,G.st.deck);return ranksOf(G.st.deck)[r]+SUITS[s]}
 function rankCards(p,r){return p.cards.filter(c=>cardInfo(c,G.st.deck).r===r)}
-function checkChests(p){const cnt={};p.cards.forEach(c=>{const r=cardInfo(c,G.st.deck).r;(cnt[r]=cnt[r]||[]).push(c)});
+function takeFromOpen(p){if(!G.started||closed()||!G.pile.length)return;const d=G.st.deck,cnt={};p.cards.forEach(c=>{const r=cardInfo(c,d).r;cnt[r]=(cnt[r]||0)+1});
+  Object.keys(cnt).forEach(r=>{r=+r;if(cnt[r]%4!==3)return;const i=G.pile.findIndex(c=>cardInfo(c,d).r===r);if(i<0)return;
+    const c=G.pile.splice(i,1)[0];p.cards.push(c);log(p.name+' берёт из открытых: '+cardName(c));fx('move',{from:'open',to:p.token,cards:[c]})})}
+function checkChests(p){takeFromOpen(p);const cnt={};p.cards.forEach(c=>{const r=cardInfo(c,G.st.deck).r;(cnt[r]=cnt[r]||[]).push(c)});
   Object.keys(cnt).forEach(r=>{while(cnt[r].length>=4){const four=cnt[r].splice(0,4);p.cards=p.cards.filter(c=>!four.includes(c));p.chests.push(+r);log(p.name+' собирает сундучок: '+ranksOf(G.st.deck)[r]+'!');if(G.started)fx('chest',{name:p.name,tok:p.token,rank:+r,cm:ri(COMMENTS.chest)})}})}
 function deal(){Object.assign(G.st,{deck:52,hand:0,decks:0,timer:0});const st=G.st,n=G.players.length,d=st.decks||autoDecks(st,n);G.nd=d;
   G.pile=shuffle([...Array(st.deck*d).keys()]);
@@ -839,10 +842,10 @@ window.addEventListener('resize',()=>{if(V&&V.started)layoutHand()});
 try{document.fonts.ready.then(()=>{if(V&&V.started)layoutHand()})}catch(e){}
 
 /* ---------- effects ---------- */
-function elFor(tok){if(tok==='deck')return $('open');if(tok===me.token)return $('hand');return [...document.querySelectorAll('.pl')].find(x=>x.dataset.tok===tok)}
+function elFor(tok){if(tok==='deck'||tok==='open')return $('open');if(tok===me.token)return $('hand');return [...document.querySelectorAll('.pl')].find(x=>x.dataset.tok===tok)}
 function miniFace(c){const d=V.st.deck,{r,s}=cardInfo(c,d);return `<span class="s${s}">${ranksOf(d)[r]}<br>${SUITS[s]}</span>`}
 function flyCards(f){const src=elFor(f.from),dst=elFor(f.to);if(!src||!dst)return;const a=src.getBoundingClientRect(),b=dst.getBoundingClientRect();
-  const face=(f.from===me.token||f.to===me.token)&&f.from!=='deck';
+  const face=f.from==='open'||((f.from===me.token||f.to===me.token)&&f.from!=='deck');
   f.cards.forEach((c,i)=>{const el=document.createElement('div');el.className='flyc'+(face?'':' back back-'+backStyle);if(face)el.innerHTML=miniFace(c);document.body.appendChild(el);
     const x0=a.left+a.width/2-22,y0=a.top+Math.min(a.height,80)/2-31,x1=b.left+b.width/2-22,y1=b.top+Math.min(b.height,120)/2-31;
     if(!el.animate){el.remove();return}

@@ -872,8 +872,8 @@ function laneBox(){let box=$('says');if(!box){box=document.createElement('div');
 function banner(t,cls){const box=laneBox(),el=document.createElement('div');el.className='say ban '+(cls||'');el.innerHTML='<div class="sb"><b></b></div>';el.querySelector('b').textContent=t;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},2800)}
 function bannerOld(t,cls){const el=document.createElement('div');el.className='banner '+(cls||'');el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)}
 /* ---------- visual queue: one big overlay at a time ---------- */
-let vq=[],vT=null,turnTok=null,shownFlashId=null,pendFlashId=null;
-function overlayBusy(){return ['flash','chestFx','turnFx'].some(id=>!$(id).classList.contains('hidden'))}
+let vq=[],vT=null,turnTok=null,shownFlashId=null,pendFlashId=null,vHold=0,vWas=false;
+function overlayBusy(){const b=['flash','chestFx','turnFx'].some(id=>!$(id).classList.contains('hidden'));if(b)vWas=true;else if(vWas){vWas=false;vHold=Math.max(vHold,Date.now()+450)}return b||Date.now()<vHold}
 function vEnq(fn){vq.push(fn);vRun()}
 function vRun(){clearTimeout(vT);if(!vq.length)return;if(overlayBusy()){vT=setTimeout(vRun,200);return}const fn=vq.shift();try{fn()}catch(e){}vT=setTimeout(vRun,200)}
 function showTurn(tok){if(!V)return;const p=V.players.find(x=>x.token===tok);if(!p)return;const el=$('turnFx'),mine=tok===me.token;
@@ -1037,7 +1037,7 @@ function renderFlash(){const f=V.flash,el=$('flash');
   if(manualMe){el.classList.add('hidden');return}
   const spect=f.ft!==me.token&&f.tt!==me.token;
   if(spect&&flashMin){el.classList.add('hidden');
-    if(f.ans!==null){banner(`${f.to}: ${f.ans?(LANG==='uz'?'HA!':'ДА!'):(LANG==='uz'?'YO‘Q':'НЕТ')}`+(f.cm&&COMMENTS[f.cm[0]]?' · '+L(COMMENTS[f.cm[0]][f.cm[1]]):''),f.ans?'yes':'no');(f.ans?SFX.yes:SFX.no)()}return}
+    if(f.ans!==null){vHold=Date.now()+1600;banner(`${f.to}: ${f.ans?(LANG==='uz'?'HA!':'ДА!'):(LANG==='uz'?'YO‘Q':'НЕТ')}`+(f.cm&&COMMENTS[f.cm[0]]?' · '+L(COMMENTS[f.cm[0]][f.cm[1]]):''),f.ans?'yes':'no');(f.ans?SFX.yes:SFX.no)()}return}
   el.innerHTML=`<div>${f.ft?`<div class="fav">${avHTML(f.ft,f.from,36)}<span style="color:#6b5a78">→</span>${avHTML(f.tt,f.to,36)}</div>`:''}<small>${esc(f.from)} → ${esc(f.to)} · ${LANG==='uz'?f.step+'/3-savol':'вопрос '+f.step+' из 3'}</small><div class="fq">${esc(f.qd?qTextL(f.qd,V.st.deck):f.text)}</div>`+
     (f.ans===null?'<div class="fw">…</div>':`<div class="fa ${f.ans?'y':'n'}">${f.ans?(LANG==='uz'?'HA!':'ДА!'):(LANG==='uz'?'YO‘Q':'НЕТ')}</div>`+(f.cm&&COMMENTS[f.cm[0]]?`<div class="fcm">${esc(L(COMMENTS[f.cm[0]][f.cm[1]]))}</div>`:'')+((f.xn||f.xt)&&LANG==='uz'?`<small>${esc((f.xd?f.xd+' kolodadan karta oladi. ':'')+(f.xn?'Navbat: '+f.xn:'')+(f.xt?f.xt+' oladi: '+(f.xc||[]).map(vName).join(' '):''))}</small>`:f.extra?`<small>${esc(f.extra)}</small>`:''))+'</div>';
   if(spect)el.firstElementChild.insertAdjacentHTML('beforeend',`<button class="fmin" id="fMin">${LANG==='uz'?'Yig‘ish ▾':'Свернуть ▾'}</button>`);

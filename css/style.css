@@ -298,3 +298,8 @@ details .rulelist{color:var(--mut);margin-bottom:14px}
 .pbub.out{opacity:0}
 .phgrid{display:flex!important;flex-wrap:wrap;gap:8px}
 .phgrid button{flex:0 0 auto;border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600;background:var(--bg3)}
+/* эмодзи компактнее: в окне 💬 и когда взлетают */
+.emgrid{display:flex!important;flex-wrap:wrap;gap:6px}
+.emgrid button{flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;font-size:24px}
+.float:not(.fst) span{font-size:32px}
+.emgrid{gap:4px;justify-content:space-between}.emgrid button{width:40px;height:40px;min-height:40px;font-size:22px}

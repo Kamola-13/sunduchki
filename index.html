@@ -74,6 +74,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
       <li>В свой ход спрашиваешь любого игрока о любом достоинстве: «У тебя есть короли?»</li>
       <li>Если есть — угадываешь, сколько их, а потом их масти. Угадал всё — забираешь карты и ходишь снова. Ошибся на любом шаге — ход переходит к следующему (если колода закрытая, сначала берёшь из неё карту).</li>
       <li>Четыре карты одного достоинства — сундучок, он выкладывается сам.</li>
+      <li>Мало игроков? В онлайн-режиме создатель может добавить ботов.</li>
       <li>Когда карты остались меньше чем у двух игроков, игра заканчивается. Побеждает тот, у кого больше сундучков.</li>
     </ol>
   </details>
@@ -89,6 +90,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
 .plist span{background:var(--bg3);border-radius:10px;padding:6px 12px}
 .plist span.me{outline:2px solid var(--gold)}
 .plist span.off{opacity:.45}
+.botrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.botrow button{background:var(--bg3)}.botrow small{opacity:.7;font-weight:500}.botrow .mut{font-size:13px;flex:1 1 160px}
 .plist span{display:inline-flex;align-items:center;gap:6px}
 .plist .kick{min-height:32px;padding:2px 10px;border-radius:8px;background:rgba(255,255,255,.12);font-size:14px}
 .plist span.arm{background:var(--red)}.plist span.arm .kick{background:#fff;color:var(--red)}
@@ -105,6 +107,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
     <span class="lbl" id="lCount"></span>
     <div class="plist" id="lPlayers"></div>
     <span class="mut hidden" id="lHint" style="font-size:13px">Нажми ✕ рядом с именем, чтобы удалить игрока из комнаты.</span>
+    <div class="botrow hidden" id="botRow"><button id="addBot">+ Бот <small>лёгкий</small></button><span class="mut" id="botNote"></span></div>
   </div>
   <div class="box" style="margin-top:12px" id="lHost">
     <div><span class="lbl">Формат</span><div class="seg" id="sMode"></div><span class="mut" id="modeInfo" style="font-size:14px;display:block;margin-top:6px"></span></div>
@@ -389,6 +392,7 @@ function pose(q){clearTimeout(qTimer);G.fid=(G.fid||0)+1;
   const auto=G.st.answers!=='manual';
   qTimer=setTimeout(()=>{if(G&&G.q===q&&q.wait==='to'){resolve(q);sync()}},auto?1400:20000)}
 function resolve(q){clearTimeout(qTimer);const p=hp(q.to),from=hp(q.from),truth=truthOf(q);
+  if(from&&from.bot&&(!truth||q.step===3))botReact(from,truth?['😂','🔥','👏']:['😭','🤔','😱'],truth?.5:.3);
   if(G.flash)G.flash.ans=truth;
   if(!p){G.q=null;advance();return}
   if(!truth){if(from)stat(from).ms++;G.streak=null;G.q=null;log(p.name+': нет');let ex='';
@@ -431,6 +435,7 @@ function handle(token,m){
   if(token!==me.token)return;
   if(m.t==='settings'&&!G.started){Object.assign(G.st,m.st)}
   if(m.t==='start'){if(G.players.length)deal()}
+  if(m.t==='addbot'&&!G.started){addBot()}
   if(m.t==='kick'&&m.who!==me.token){const k=hp(m.who);if(!k)return;
     if(G.q&&(G.q.from===k.token||G.q.to===k.token)){clearTimeout(qTimer);G.q=null;G.flash=null}
     const cur=G.players[G.turn];G.players=G.players.filter(q=>q.token!==k.token);
@@ -441,12 +446,40 @@ function handle(token,m){
 function viewFor(token){const i=G.players.findIndex(p=>p.token===token),p=G.players[i];
   return{code:G.code,st:G.st,nd:G.nd,per:G.per,started:G.started,turn:G.turn,open:closed()?[]:G.pile,pileN:G.pile.length,closed:closed(),log:G.log.slice(0,8),meIdx:i,q:G.q,flash:G.flash||null,fx:G.fx||[],tl:G.started&&G.turnEnds?Math.max(0,G.turnEnds-Date.now()):0,
     hostToken:me.token,
-    players:G.players.map(q=>({token:q.token,name:q.name,n:q.cards.length,ch:q.chests.length,s:q.stat||{tk:0,ms:0,gv:0},online:q.token===me.token||q.online})),
+    players:G.players.map(q=>({bot:!!q.bot,token:q.token,name:q.name,n:q.cards.length,ch:q.chests.length,s:q.stat||{tk:0,ms:0,gv:0},online:q.token===me.token||q.online})),
     cards:p?p.cards:[],chests:p?p.chests:[]}}
 function sendTo(token,msg){if(token===me.token){onMsg(msg);return}const c=conns.get(token);if(c&&c.open)try{c.send(msg)}catch(e){}}
+/* ---------- bots (easy) ---------- */
+const BOT_NAMES=['Алишер','Мадина','Тимур','Нигора','Санжар','Лола'];
+let botT=null,botKey='';
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function addBot(){const used=G.players.map(p=>p.name);const nm='🤖 '+(BOT_NAMES.find(n=>!used.includes('🤖 '+n))||'Бот '+(G.players.length+1));
+  if(G.players.length>=MAXP||G.players.filter(p=>p.bot).length>=5)return;
+  G.players.push({token:'bot-'+Math.random().toString(36).slice(2,9),name:nm,cards:[],chests:[],online:true,bot:true})}
+function botReact(p,list,chance){if(Math.random()<chance)setTimeout(()=>{if(G&&hp(p.token)){fx('react',{e:rnd(list),name:p.name});sync()}},700+Math.random()*900)}
+function botStep(){botKey='';if(!G||!G.started||hostOver()||G.st.mode!=='online')return;
+  const q=G.q,d=G.st.deck,cur=G.players[G.turn];
+  if(q&&q.wait==='to'){const t=hp(q.to);if(t&&t.bot&&G.st.answers==='manual'){handle(t.token,{t:'answer',yes:truthOf(q)});sync()}return}
+  if(q&&q.wait==='from'){const b=hp(q.from);if(!b||!b.bot)return;
+    const mine=s=>b.cards.filter(c=>{const x=cardInfo(c,d);return x.r===q.rank&&(s===undefined||x.s===s)}).length;
+    if(q.step===1){const max=Math.max(1,Math.min(4*G.nd-mine(),4));const opts=[...Array(max).keys()].map(i=>i+1);
+      handle(b.token,{t:'ask2',count:Math.random()<.45?1:rnd(opts)})}
+    else{const pool=[];for(let s=0;s<4;s++)for(let k=0;k<G.nd-mine(s);k++)pool.push(s);
+      const ss=[];while(ss.length<q.count&&pool.length)ss.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+      if(ss.length<q.count){handle(b.token,{t:'pass'})}else handle(b.token,{t:'ask3',suits:ss})}
+    sync();return}
+  if(!q&&cur&&cur.bot&&cur.cards.length){const targets=G.players.filter(p=>p!==cur&&p.cards.length);if(!targets.length)return;
+    const ranks=[...new Set(cur.cards.map(c=>cardInfo(c,d).r))];
+    handle(cur.token,{t:'ask',to:rnd(targets).token,rank:rnd(ranks)});sync()}}
+function scheduleBot(){if(!G||!G.started)return;const q=G.q,cur=G.players[G.turn];
+  const need=q?(q.wait==='from'&&hp(q.from)&&hp(q.from).bot)||(q.wait==='to'&&hp(q.to)&&hp(q.to).bot&&G.st.answers==='manual'):(cur&&cur.bot);
+  const k=G.turn+'|'+(q?q.step+q.wait+q.from:'none')+'|'+G.fid;
+  if(!need){clearTimeout(botT);botKey='';return}
+  if(k===botKey)return;botKey=k;clearTimeout(botT);
+  botT=setTimeout(botStep,q?(q.wait==='to'?1300+Math.random()*900:1500+Math.random()*1000):1800+Math.random()*1400)}
 function hostOver(){return G.players.filter(p=>p.cards.length).length<2&&!(closed()&&G.pile.length)}
 function sync(){if(G.started){const k=G.turn+'|'+(G.q?G.q.step+G.q.wait:'')+'|'+G.started;if(k!==G.tkey){G.tkey=k;G.turnEnds=G.st.timer&&!hostOver()?Date.now()+G.st.timer*1000:0}}else G.tkey='';
-  store.set('sd-host',G);G.players.forEach(p=>sendTo(p.token,{t:'state',v:viewFor(p.token)}))}
+  store.set('sd-host',G);G.players.forEach(p=>{if(!p.bot)sendTo(p.token,{t:'state',v:viewFor(p.token)})});scheduleBot()}
 function act(m){if(isHost){const r=handle(me.token,m);sync();return r}if(hostConn&&hostConn.open)hostConn.send(m);else toast('Нет связи с комнатой…')}
 
 /* ---------- networking ---------- */
@@ -460,7 +493,7 @@ function tick(){if(leaving||!roomCode)return;
     if(peer.disconnected){setNet('bad','Переподключаюсь…');try{peer.reconnect()}catch(e){}}
     const now=Date.now();let ch=false;
     conns.forEach(c=>{try{if(c.open)c.send({t:'ping'})}catch(e){}});
-    G.players.forEach(p=>{if(p.token===me.token)return;const on=conns.has(p.token)&&now-(seen.get(p.token)||0)<9000;if(p.online!==on){p.online=on;ch=true}});
+    G.players.forEach(p=>{if(p.token===me.token||p.bot)return;const on=conns.has(p.token)&&now-(seen.get(p.token)||0)<9000;if(p.online!==on){p.online=on;ch=true}});
     if(ch)sync();
   }else{
     const ok=hostConn&&hostConn.open&&Date.now()-lastSeen<7000;
@@ -655,6 +688,10 @@ function renderLobby(){
   $('lPlayers').innerHTML=V.players.map(p=>{const can=isHost&&p.token!==me.token,arm=kickArm===p.token;
     return `<span class="${p.token===me.token?'me':''} ${p.online?'':'off'} ${arm?'arm':''}">${esc(p.name)}${p.token===V.hostToken?' 👑':''}${can?`<button class="kick" data-k="${esc(p.token)}" aria-label="Удалить ${esc(p.name)}">${arm?'Удалить?':'✕'}</button>`:''}</span>`}).join('');
   $('lHint').classList.toggle('hidden',!isHost||V.players.length<2);
+  $('botRow').classList.toggle('hidden',!isHost);
+  if(isHost){const nb=V.players.filter(p=>p.bot).length,on=G.st.mode==='online';
+    $('addBot').disabled=!on||nb>=5||V.players.length>=MAXP;
+    $('botNote').textContent=!on?'Боты играют только в онлайн-режиме.':nb?'Ботов: '+nb+' из 5. Бот спрашивает наугад и отвечает честно.':'Мало игроков? Добавь бота — он спрашивает наугад и отвечает честно.'}
   const host=isHost;$('lHost').classList.toggle('hidden',!host);$('lWait').classList.toggle('hidden',host);
   if(host){const st=G.st,n=G.players.length,auto=autoDecks(st,n);
     const set=o=>{act({t:'settings',st:o})};
@@ -669,7 +706,8 @@ function renderLobby(){
     seg($('sDecks'),[0,1,2,3,4],st.decks,v=>v?String(v):'Авто ('+auto+')',v=>set({decks:+v}));
     const d=st.decks||auto,total=d*st.deck,per=perHand(st,n,total),need=n*per;
     $('lDeckInfo').textContent=(st.hand?`Всего карт: ${total}. На руки уйдёт ${need}, в закрытой колоде останутся ${Math.max(0,total-need)}.`:`Всего карт: ${total}. Каждому по ${per}, открытыми останутся ${Math.max(0,total-need)} — те, что не делятся поровну.`)+(d>1?' Одинаковые карты будут повторяться.':'');
-    $('startBtn').disabled=need>total||per<1}}
+    const botsOff=G.players.some(p=>p.bot)&&st.mode!=='online';
+    $('startBtn').disabled=need>total||per<1||botsOff||n<2;$('startBtn').textContent=botsOff?'Убери ботов для оффлайна':n<2?'Нужно хотя бы 2 игрока':'Раздать карты'}}
 
 function mini(c,d){const{r,s}=cardInfo(c,d);return `<span class="mini s${s}">${ranksOf(d)[r]}${SUITS[s]}</span>`}
 function sortCards(arr,d){return [...arr].sort((a,b)=>{const x=cardInfo(a,d),y=cardInfo(b,d);return x.r-y.r||x.s-y.s||a-b})}
@@ -779,6 +817,7 @@ $('join').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!getN
 $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
 $('copyLink').onclick=()=>copy(roomLink());$('mCopy').onclick=()=>copy(roomLink());
 $('startBtn').onclick=()=>act({t:'start'});
+$('addBot').onclick=()=>act({t:'addbot'});
 $('lPlayers').onclick=e=>{const b=e.target.closest('.kick');if(!b)return;const t=b.dataset.k;clearTimeout(kickT);
   if(kickArm===t){kickArm=null;act({t:'kick',who:t})}else{kickArm=t;kickT=setTimeout(()=>{kickArm=null;renderLobby()},3000);renderLobby()}};
 $('leave1').onclick=()=>leave();

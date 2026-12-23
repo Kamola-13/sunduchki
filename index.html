@@ -1031,7 +1031,7 @@ let flashKey='',flashT=null;
 let flashMin=!!store.get('sd-fmin');
 function renderFlash(){const f=V.flash,el=$('flash');
   if(!f){el.classList.add('hidden');flashKey='';return}
-  if(f.id!==shownFlashId){if(pendFlashId===f.id)return;if(overlayBusy()||vq.length){pendFlashId=f.id;vEnq(()=>{pendFlashId=null;shownFlashId=f.id;flashKey='';renderFlash()});return}shownFlashId=f.id}
+  if(f.id!==shownFlashId){if(pendFlashId!==null){pendFlashId=f.id;return}if(overlayBusy()||vq.length){pendFlashId=f.id;vEnq(()=>{pendFlashId=null;if(!V||!V.flash||V.flash.id===shownFlashId)return;shownFlashId=V.flash.id;flashKey='';renderFlash()});return}shownFlashId=f.id}
   const key=f.id+':'+f.ans;if(key===flashKey)return;flashKey=key;
   const manualMe=f.ans===null&&V.q&&V.q.to===me.token&&V.st.answers==='manual';
   if(manualMe){el.classList.add('hidden');return}

@@ -15,7 +15,7 @@ function showChest(f){const el=$('chestFx'),w=wordsOf(V.st.deck)[f.rank]||'';
   el.innerHTML=`<div><svg viewBox="0 0 160 140" width="190" aria-hidden="true"><ellipse class="glow" cx="80" cy="62" rx="46" ry="12" fill="#fff6c8"/>${coins}
     <rect x="20" y="62" width="120" height="66" rx="8" fill="#c98a1c" stroke="#7a4d0a" stroke-width="5"/><rect x="20" y="88" width="120" height="8" fill="#7a4d0a"/><rect x="70" y="80" width="20" height="24" rx="4" fill="#3a1d4f"/>
     <path class="lid" d="M20 64 Q20 24 80 24 Q140 24 140 64Z" fill="#f2b43a" stroke="#7a4d0a" stroke-width="5"/></svg>
-    <b>${esc(f.name)}</b><span>собирает сундучок: ${esc(w)}!</span>${f.cm!=null&&COMMENTS.chest[f.cm]?`<em>${esc(L(COMMENTS.chest[f.cm]))}</em>`:''}</div>`;
+    <b>${esc(f.name)}</b><span>${t('chest_got',esc(LANG==='uz'?(V.st.deck===36?U36:U52)[f.rank]||w:w))}</span>${f.cm!=null&&COMMENTS.chest[f.cm]?`<em>${esc(L(COMMENTS.chest[f.cm]))}</em>`:''}</div>`;
   el.classList.remove('hidden');el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
   SFX.chest();if(f.tok===me.token)buzz([90,50,90,50,220]);
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),2900)}
@@ -36,7 +36,7 @@ function overlayBusy(){const b=['flash','chestFx','turnFx'].some(id=>!$(id).clas
 function vEnq(fn){vq.push(fn);vRun()}
 function vRun(){clearTimeout(vT);if(!vq.length)return;if(overlayBusy()){vT=setTimeout(vRun,200);return}const fn=vq.shift();try{fn()}catch(e){}vT=setTimeout(vRun,200)}
 function showTurn(tok){if(!V)return;const p=V.players.find(x=>x.token===tok);if(!p)return;const el=$('turnFx'),mine=tok===me.token;
-  el.className='turnfx'+(mine?' mine':'');el.innerHTML=`<div>${avHTML(p.token,p.name,64)}<b>${mine?(LANG==='uz'?'Sening navbating!':'Твой ход!'):(LANG==='uz'?'Navbat: ':'Ходит ')+esc(p.name)}</b></div>`;
+  el.className='turnfx'+(mine?' mine':'');el.innerHTML=`<div>${avHTML(p.token,p.name,64)}<b>${mine?t('your_turn_x'):t('turn_of',esc(p.name))}</b></div>`;
   setTimeout(()=>el.classList.add('hidden'),1250)}
 function processFx(){const list=V.fx||[],max=list.reduce((m,f)=>Math.max(m,f.id),0);
   if(lastFx===null||max<lastFx){lastFx=max;return}
@@ -44,8 +44,8 @@ function processFx(){const list=V.fx||[],max=list.reduce((m,f)=>Math.max(m,f.id)
     if(f.type==='move')flyCards(f);
     if(f.type==='chest')vEnq(()=>showChest(f));
     if(f.type==='react')floatReact(f);
-    if(f.type==='subbed')banner((LANG==='uz'?'🤖 Bot o‘ynaydi: ':'🤖 Вместо игрока играет бот: ')+f.name.replace(/^🤖 /,''));
+    if(f.type==='subbed')banner(t('sub_banner',f.name.replace(/^🤖 /,'')));
     if(f.type==='say')showSay(f);
-    if(f.type==='streak')setTimeout(()=>{banner('🔥 '+f.name+' в ударе! '+f.n+' подряд','fire');SFX.fire()},1300);
-    if(f.type==='timeout'){banner(f.off?'📵 '+f.name+' не в сети, ход дальше':'⏰ '+f.name+': время вышло');SFX.no()}});
+    if(f.type==='streak')setTimeout(()=>{banner(t('streak',f.name,f.n),'fire');SFX.fire()},1300);
+    if(f.type==='timeout'){banner(t(f.off?'off_skip':'time_up',f.name));SFX.no()}});
   lastFx=max}

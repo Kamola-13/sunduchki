@@ -7,66 +7,59 @@
 <meta name="description" content="Карточная игра Сундучки на телефонах: создай комнату до 20 игроков, вопросы да/нет, реакции, анимации сундучков, темы стола.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261223f">
+<link rel="stylesheet" href="css/style.css?v=20261224c">
 </head>
 <body>
 
 <header>
-  <h1><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><rect x="2" y="11" width="30" height="17" rx="3" fill="#f2b43a"/><path d="M2 13 Q2 2 17 2 Q32 2 32 13Z" fill="#c98a1c"/><rect x="2" y="11" width="30" height="3" fill="#7a4d0a"/><rect x="14" y="12" width="6" height="7" rx="1.5" fill="#3a1d4f"/></svg>Сундучки</h1>
-  <div class="hdr"><span id="net"><i></i><span id="netTxt"></span></span>
-    <span id="hdrBtns" class="hidden"><button id="hideBtn" aria-label="Скрыть карты">👁</button><button id="muteBtn" aria-label="Звук">🔊</button><button id="menuBtn" aria-label="Меню">☰</button></span></div>
+  <h1><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><rect x="2" y="11" width="30" height="17" rx="3" fill="#f2b43a"/><path d="M2 13 Q2 2 17 2 Q32 2 32 13Z" fill="#c98a1c"/><rect x="2" y="11" width="30" height="3" fill="#7a4d0a"/><rect x="14" y="12" width="6" height="7" rx="1.5" fill="#3a1d4f"/></svg><span class="htitle">Сундучки</span></h1>
+  <div class="hdr"><button id="langBtn" class="langbtn" aria-label="Язык / Til">UZ</button><span id="net"><i></i><span id="netTxt"></span></span>
+    <span id="hdrBtns" class="hidden"><button id="hideBtn" data-ta="card_back_a">👁</button><button id="muteBtn" aria-label="Звук">🔊</button><button id="menuBtn" data-ta="menu">☰</button></span></div>
 </header>
 
 <!-- HOME -->
 <section class="wrap home" id="home">
   <div class="fan" aria-hidden="true"><div>К</div><div>♥</div><div>♠</div><div>Т</div></div>
-  <h2>Играйте в сундучки без колоды</h2>
-  <p class="mut">Один создаёт комнату, остальные входят по коду. У каждого своя рука, колода общая, карты передаются в одно касание.</p>
+  <h2 data-t="tagline"></h2>
+  <p class="mut" data-t="home_sub"></p>
   <div class="box">
     <div class="prof"><button type="button" class="avbtn" id="avBtn" aria-label="Сменить аватар"></button>
-      <label>Твоё имя<input id="name" maxlength="16" autocomplete="nickname" placeholder="Например, Камола"></label></div>
-    <div id="createWrap" style="display:grid;gap:12px"><button class="gold big" id="create">Создать комнату</button>
-    <div class="or" id="orTxt">или войти в комнату друга</div></div>
-    <div class="row" id="joinRow"><input id="joinCode" class="codein" maxlength="5" placeholder="КОД" autocomplete="off" style="flex:1.3"><button id="join">Войти</button></div>
+      <label><span data-t="your_name"></span><input id="name" maxlength="16" autocomplete="nickname" data-tp="name_ph"></label></div>
+    <div id="createWrap" style="display:grid;gap:12px"><button class="gold big" id="create" data-t="create"></button>
+    <div class="or" id="orTxt"></div></div>
+    <div class="row" id="joinRow"><input id="joinCode" class="codein" maxlength="5" data-tp="code_ph" autocomplete="off" style="flex:1.3"><button id="join"></button></div>
     <button id="resume" class="hidden"></button>
     <p id="homeErr" class="hidden" style="color:#ffb3bf;margin:0"></p>
   </div>
   <details>
-    <summary>Правила коротко</summary>
-    <ol>
-      <li>Все карты раздаются поровну, а остаток лежит открыто. Если у тебя 3 карты одного достоинства, а четвёртая открыта — она сама переходит к тебе и закрывает сундук.</li>
-      <li>В свой ход спрашиваешь любого игрока о любом достоинстве: «У тебя есть короли?»</li>
-      <li>Если есть — угадываешь, сколько их, а потом их масти. Угадал всё — забираешь карты и ходишь снова. Ошибся на любом шаге — ход переходит к следующему (если колода закрытая, сначала берёшь из неё карту).</li>
-      <li>Четыре карты одного достоинства — сундучок, он выкладывается сам.</li>
-      <li>Мало игроков? В онлайн-режиме создатель может добавить ботов.</li>
-      <li>Если карты кончились, ты всё равно ходишь и можешь спрашивать других. Игра заканчивается, когда все карты разложены по сундучкам. Побеждает тот, у кого их больше.</li>
-    </ol>
+    <summary data-t="rules_t"></summary>
+    <ol class="rulelist"></ol>
   </details>
 </section>
 
 <!-- LOBBY -->
 <section class="wrap hidden" id="lobby">
   <div class="box" style="text-align:center">
-    <span class="mut">Код комнаты</span>
+    <span class="mut" data-t="room_code"></span>
     <div class="code" id="lCode"></div>
-    <div class="row"><button id="tgInvite" class="gold hidden">Пригласить в Telegram</button><button id="copyLink">Скопировать ссылку</button></div>
+    <div class="row"><button id="tgInvite" class="gold hidden" data-t="invite_tg"></button><button id="copyLink" data-t="copy_link"></button></div>
     <span class="mut" style="font-size:14px" id="lLink"></span>
   </div>
-  <div class="box" style="margin-top:12px">
+  <p class="mut" id="lWait" style="text-align:center;margin:14px 0 0"></p>
+  <div class="box" style="margin-top:12px" id="lPlayersBox">
     <span class="lbl" id="lCount"></span>
     <div class="plist" id="lPlayers"></div>
-    <span class="mut hidden" id="lHint" style="font-size:13px">Нажми ✕ рядом с именем, чтобы удалить игрока из комнаты.</span>
-    <div class="botrow hidden" id="botRow"><button id="addBot">+ Бот <small>лёгкий</small></button><span class="mut" id="botNote"></span></div>
+    <span class="mut hidden" id="lHint" style="font-size:13px" data-t="kick_hint"></span>
+    <div class="botrow hidden" id="botRow"><button id="addBot" data-t="add_bot"></button><span class="mut" id="botNote"></span></div>
   </div>
-  <div class="box" style="margin-top:12px" id="lHost">
-    <div><span class="lbl">Формат</span><div class="seg" id="sMode"></div><span class="mut" id="modeInfo" style="font-size:14px;display:block;margin-top:6px"></span></div>
-    <div><span class="lbl">Стол</span><div class="seg" id="sTheme"></div></div>
+  <div class="box hidden" style="margin-top:12px" id="lHost">
+    <div><span class="lbl" data-t="format"></span><div class="seg" id="sMode"></div><span class="mut" id="modeInfo" style="font-size:14px;display:block;margin-top:6px"></span></div>
+    <div><span class="lbl" data-t="table"></span><div class="seg" id="sTheme"></div></div>
     <span class="mut" id="lDeckInfo" style="font-size:14px"></span>
-    <button class="gold big" id="startBtn">Раздать карты</button>
-    <p class="hostnote" style="margin:0">Игра держится на твоём телефоне: не закрывай эту вкладку. Если свернёшь — у остальных игра встанет на паузу и продолжится, когда вернёшься.</p>
+    <p class="hostnote" style="margin:0" data-t="host_note"></p>
   </div>
-  <p class="mut hidden" id="lWait" style="text-align:center;margin-top:16px">Ждём, пока создатель комнаты раздаст карты…</p>
-  <button id="leave1" style="margin-top:12px;width:100%">Выйти из комнаты</button>
+  <button id="leave1" style="margin-top:12px;width:100%" data-t="leave"></button>
+  <div class="startbar hidden" id="startBar"><button class="gold big" id="startBtn"></button></div>
 </section>
 
 <!-- GAME -->
@@ -81,83 +74,94 @@
   <div class="hand" id="hand"></div>
   <div class="actions">
     <div class="reacts" id="reacts"></div>
-    <button class="red off-only" id="give" disabled>Отдать</button>
-    <button class="gold off-only" id="next">Следующий ход</button>
-    <button class="gold off-only" id="draw">Взять из колоды</button>
-    <button class="gold on-only" id="askBtn" style="grid-column:1/-1">Спросить</button>
+    <button class="red off-only" id="give" disabled></button>
+    <button class="gold off-only" id="next" data-t="next"></button>
+    <button class="gold off-only" id="draw"></button>
+    <button class="gold on-only" id="askBtn" style="grid-column:1/-1"></button>
   </div>
   <div class="log" id="log"></div>
 </section>
 
 <!-- SHEETS -->
 <div class="sheet hidden" id="giveSheet"><div>
-  <h3 id="giveTitle">Кому отдать?</h3>
-  <p>Карты сразу появятся у выбранного игрока.</p>
+  <h3 id="giveTitle"></h3>
+  <p data-t="give_hint"></p>
   <div id="giveList" style="display:grid;gap:8px"></div>
-  <button data-close>Отмена</button>
+  <button data-close data-t="cancel"></button>
 </div></div>
 
 <div class="sheet hidden" id="avSheet"><div>
-  <h3>Мой профиль</h3>
+  <h3 data-t="profile"></h3>
   <div id="avPrev"></div>
-  <label>Имя<input id="pName" maxlength="16" autocomplete="nickname"></label>
-  <div><span class="lbl">Язык фраз и комментариев</span><div class="seg" id="langSeg"></div></div>
-  <div><span class="lbl">Рубашка карт</span><div class="seg" id="backSeg"></div></div>
-  <p>Выбери аватар:</p>
+  <label><span data-t="name"></span><input id="pName" maxlength="16" autocomplete="nickname"></label>
+  <div><span class="lbl" data-t="language"></span><div class="seg" id="langSeg"></div></div>
+  <div><span class="lbl" data-t="card_back"></span><div class="seg" id="backSeg"></div></div>
+  <p data-t="pick_avatar"></p>
   <div class="avgrid" id="avGrid"></div>
-  <div class="row"><button id="avTg" class="hidden">Фото из Telegram</button><label class="upl"><input type="file" id="avFile" accept="image/*" hidden>Загрузить фото</label></div>
-  <button class="gold" id="avSave">Сохранить</button>
-  <button data-close>Отмена</button>
+  <div class="row"><button id="avTg" class="hidden" data-t="tg_photo"></button><label class="upl"><input type="file" id="avFile" accept="image/*" hidden><span data-t="upload"></span></label></div>
+  <button class="gold" id="avSave" data-t="save"></button>
+  <button data-close data-t="cancel"></button>
 </div></div>
 <div class="sheet hidden" id="chatSheet"><div>
   <div class="seg" id="chatTabs"></div>
   <div id="chatBody"></div>
-  <button data-close>Закрыть</button>
+  <button data-close data-t="close"></button>
 </div></div>
 <div class="sheet hidden" id="confirm"><div>
-  <h3>Закрыть комнату?</h3>
-  <p>Игра хранится на твоём телефоне. Если выйдешь, она закончится для всех игроков.</p>
-  <button class="red" id="cYes">Да, закрыть комнату</button>
-  <button id="cNo">Остаться</button>
+  <h3 data-t="close_room_q"></h3>
+  <p data-t="close_room_p"></p>
+  <button class="red" id="cYes" data-t="close_yes"></button>
+  <button id="cNo" data-t="stay"></button>
 </div></div>
 <div class="sheet hidden" id="menu"><div>
-  <h3>Меню</h3>
+  <h3 data-t="menu"></h3>
   <p id="menuInfo"></p>
-  <button class="opt" id="mCopy">Скопировать ссылку на комнату</button>
-  <button class="opt" id="mPass">Передать ход следующему</button>
-  <button class="opt" id="mProf">Мой профиль: имя и аватар</button>
+  <button class="opt" id="mCopy" data-t="m_copy"></button>
+  <button class="opt" id="mPass" data-t="m_pass"></button>
+  <button class="opt" id="mRules" data-t="rules"></button>
+  <button class="opt" id="mProf" data-t="m_prof"></button>
   <button class="opt hostonly" id="mAns"></button>
-  <button class="opt hostonly" id="mLobby">Новая партия</button>
-  <button class="opt" id="mLeave">Выйти из комнаты</button>
-  <button class="gold" data-close>Закрыть</button>
+  <button class="opt hostonly" id="mLobby" data-t="m_new"></button>
+  <button class="opt" id="mLeave" data-t="leave"></button>
+  <button class="gold" data-close data-t="close"></button>
 </div></div>
 
+<div class="sheet hidden" id="rulesSheet"><div>
+  <h3 data-t="rules"></h3>
+  <ol class="rulelist"></ol>
+  <button class="gold" data-close data-t="close"></button>
+</div></div>
+<div class="sheet hidden" id="tipsSheet"><div>
+  <h3 data-t="tips_t"></h3>
+  <ol class="tips"><li data-t="tip1"></li><li data-t="tip2"></li><li data-t="tip3"></li></ol>
+  <button class="gold" data-close data-t="tips_ok"></button>
+</div></div>
 <div class="sheet hidden" id="ask"><div id="askBody"></div></div>
 <div class="sheet hidden" id="ans"><div id="ansBody"></div></div>
 <div class="turnfx hidden" id="turnFx"></div>
 <div class="chestfx hidden" id="chestFx"></div>
 <div class="flash hidden" id="flash"></div>
-<div class="pause hidden" id="pause">Связь с комнатой прервалась<small>Скорее всего, создатель свернул сайт. Игра продолжится сама, как только он вернётся.</small></div>
+<div class="pause hidden" id="pause"><span data-t="pause_t"></span><small data-t="pause_s"></small></div>
 <div class="toast hidden" id="toast"></div>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/01-core.js?v=20261223f"></script>
-<script src="js/02-texts.js?v=20261223f"></script>
-<script src="js/03-avatars.js?v=20261223f"></script>
-<script src="js/04-telegram.js?v=20261223f"></script>
-<script src="js/05-ui-helpers.js?v=20261223f"></script>
-<script src="js/06-game-rules.js?v=20261223f"></script>
-<script src="js/07-bots.js?v=20261223f"></script>
-<script src="js/08-host-sync.js?v=20261223f"></script>
-<script src="js/09-network.js?v=20261223f"></script>
-<script src="js/10-card-art.js?v=20261223f"></script>
-<script src="js/11-sound.js?v=20261223f"></script>
-<script src="js/12-hand-layout.js?v=20261223f"></script>
-<script src="js/13-effects.js?v=20261223f"></script>
-<script src="js/14-results.js?v=20261223f"></script>
-<script src="js/15-render.js?v=20261223f"></script>
-<script src="js/16-ui-events.js?v=20261223f"></script>
-<script src="js/17-start.js?v=20261223f"></script>
+<script src="js/vendor/peerjs-1.5.4.min.js"></script>
+<script src="js/01-core.js?v=20261224c"></script>
+<script src="js/02-texts.js?v=20261224c"></script>
+<script src="js/03-avatars.js?v=20261224c"></script>
+<script src="js/04-telegram.js?v=20261224c"></script>
+<script src="js/05-ui-helpers.js?v=20261224c"></script>
+<script src="js/06-game-rules.js?v=20261224c"></script>
+<script src="js/07-bots.js?v=20261224c"></script>
+<script src="js/08-host-sync.js?v=20261224c"></script>
+<script src="js/09-network.js?v=20261224c"></script>
+<script src="js/10-card-art.js?v=20261224c"></script>
+<script src="js/11-sound.js?v=20261224c"></script>
+<script src="js/12-hand-layout.js?v=20261224c"></script>
+<script src="js/13-effects.js?v=20261224c"></script>
+<script src="js/14-results.js?v=20261224c"></script>
+<script src="js/15-render.js?v=20261224c"></script>
+<script src="js/16-ui-events.js?v=20261224c"></script>
+<script src="js/17-start.js?v=20261224c"></script>
 </body>
 </html>

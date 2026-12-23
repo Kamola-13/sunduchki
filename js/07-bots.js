@@ -3,9 +3,9 @@
 const BOT_NAMES=['Алишер','Мадина','Тимур','Нигора','Санжар','Лола'];
 let botT=null,botKey='';
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
-function addBot(){const used=G.players.map(p=>p.name);const nm='🤖 '+(BOT_NAMES.find(n=>!used.includes('🤖 '+n))||'Бот '+(G.players.length+1));
+function addBot(){const used=G.players.map(p=>p.name);const nm=BOT_NAMES.find(n=>!used.includes(n))||'Bot '+(G.players.length+1);
   if(G.players.length>=MAXP||G.players.filter(p=>p.bot).length>=5)return;
-  const tk='bot-'+Math.random().toString(36).slice(2,9);G.players.push({token:tk,name:nm,cards:[],chests:[],online:true,bot:true});setAv(tk,{t:'e',e:AV_E[Math.floor(Math.random()*AV_E.length)],c:(G.players.length)%AV_C.length})}
+  const tk='bot-'+Math.random().toString(36).slice(2,9);G.players.push({token:tk,name:nm,cards:[],chests:[],online:true,bot:true});setAv(tk,{t:'e',e:'🤖',c:(G.players.length)%AV_C.length})}
 function botSay(p,i){setTimeout(()=>{if(G&&hp(p.token)){fx('say',{tok:p.token,name:p.name,k:'p',i});sync()}},1600+Math.random()*1200)}
 function botReact(p,list,chance){if(Math.random()<chance)setTimeout(()=>{if(G&&hp(p.token)){fx('react',{e:rnd(list),name:p.name});sync()}},700+Math.random()*900)}
 function botStep(){botKey='';if(!G||!G.started||hostOver()||G.st.mode!=='online')return;

@@ -13,7 +13,7 @@ const TG_PHOTO=(()=>{try{const u=TG&&TGW.initDataUnsafe.user;return u&&u.photo_u
 if(TG&&!me.name){try{const u=TGW.initDataUnsafe.user;if(u&&u.first_name){me.name=u.first_name.slice(0,16)}}catch(e){}if(TG_PHOTO&&!me.avSet)me.avatar={t:'tg',u:TG_PHOTO};store.set('sd-me',me)}
 LANG=store.get('sd-lang')||((()=>{try{return TG&&String(TGW.initDataUnsafe.user.language_code||'').startsWith('uz')}catch(e){return false}})()?'uz':'ru');
 function roomLink(){return TG?TG_LINK+'?startapp='+roomCode:location.origin+location.pathname+'?room='+roomCode}
-function invite(){const link=roomLink(),txt='Заходи играть в Сундучки! Комната '+roomCode;
+function invite(){const link=roomLink(),txt=t('invite_txt',roomCode);
   const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt);
   if(TG&&TG_INLINE&&tgv('6.7')){try{TGW.switchInlineQuery(roomCode,['users','groups','supergroups']);return}catch(e){}}
   if(TG){try{TGW.openTelegramLink(share);return}catch(e){}}copy(link)}

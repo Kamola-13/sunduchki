@@ -77,7 +77,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
       <li>Если есть — угадываешь, сколько их, а потом их масти. Угадал всё — забираешь карты и ходишь снова. Ошибся на любом шаге — ход переходит к следующему (если колода закрытая, сначала берёшь из неё карту).</li>
       <li>Четыре карты одного достоинства — сундучок, он выкладывается сам.</li>
       <li>Мало игроков? В онлайн-режиме создатель может добавить ботов.</li>
-      <li>Когда карты остались меньше чем у двух игроков, игра заканчивается. Побеждает тот, у кого больше сундучков.</li>
+      <li>Если карты кончились, ты всё равно ходишь и можешь спрашивать других. Игра заканчивается, когда все карты разложены по сундучкам. Побеждает тот, у кого их больше.</li>
     </ol>
   </details>
 </section>
@@ -549,7 +549,9 @@ function deal(){Object.assign(G.st,{deck:52,hand:0,decks:0,timer:0});const st=G.
   G.started=true;G.q=null;G.flash=null;G.turn=Math.floor(Math.random()*n);advance(true);G.log=[];log('Карты розданы. Первым ходит '+G.players[G.turn].name)}
 const closed=()=>!!G.st.hand;
 function drawFor(p,why){if(!G.pile.length)return null;const c=G.pile.pop();const ch0=p.chests.length;p.cards.push(c);fx('move',{from:'deck',to:p.token,cards:[-1]});sendTo(p.token,{t:'drew',card:c});log(p.name+' берёт карту из колоды'+(why||''));checkChests(p);if(p.chests.length>ch0)stat(p).luck=(stat(p).luck||0)+1;return c}
+const canAct=p=>G.players.some(o=>o!==p&&o.cards.length);
 function advance(stay){G.turnQs=0;const n=G.players.length;for(let i=stay?0:1;i<=n;i++){const k=(G.turn+i)%n,p=G.players[k];
+  if(!closed()){if(canAct(p)){G.turn=k;return}continue}
   if(p.cards.length){G.turn=k;return}
   if(closed()&&G.pile.length){G.turn=k;drawFor(p,' (кончились карты)');if(p.cards.length)return}}}
 function truthOf(q){const p=hp(q.to);if(!p)return false;const have=rankCards(p,q.rank);
@@ -570,7 +572,7 @@ function resolve(q){clearTimeout(qTimer);const p=hp(q.to),from=hp(q.from),truth=
   const have=rankCards(p,q.rank);
   p.cards=p.cards.filter(c=>!have.includes(c));if(from){from.cards.push(...have);stat(from).tk++;stat(from).run=0;if(G.turnQs===1)stat(from).snipe=(stat(from).snipe||0)+1;stat(p).gv+=have.length;{const cat=have.length>=3?'big':'take';if(G.flash)G.flash.cm=[cat,ri(COMMENTS[cat])]}if(from.bot&&Math.random()<.25)botSay(from,Math.random()<.5?10:11);fx('move',{from:p.token,to:from.token,cards:have});
     G.streak=G.streak&&G.streak.tok===from.token?{tok:from.token,n:G.streak.n+1}:{tok:from.token,n:1};if(G.streak.n>=3){stat(from).fire=1;fx('streak',{name:from.name,n:G.streak.n})}log(p.name+': да! '+from.name+' забирает '+have.map(cardName).join(' '));if(G.flash){G.flash.extra=from.name+' забирает '+have.map(cardName).join(' ');G.flash.xt=from.name;G.flash.xc=have}checkChests(from);sendTo(from.token,{t:'got',from:p.name,cards:have})}
-  G.q=null;if(from&&!from.cards.length){if(closed()&&G.pile.length)drawFor(from,' (кончились карты)');else advance()}}
+  G.q=null;if(from&&!from.cards.length&&closed()&&G.pile.length)drawFor(from,' (кончились карты)');else if(from&&!canAct(from))advance()}
 function handle(token,m){
   let p=hp(token);
   if(m.t==='hello'||m.t==='profile'){const a=avOk(m.av);if(a)setAv(token,a)}
@@ -646,8 +648,8 @@ function botStep(){botKey='';if(!G||!G.started||hostOver()||G.st.mode!=='online'
       const ss=[];while(ss.length<q.count&&pool.length)ss.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
       if(ss.length<q.count){handle(b.token,{t:'pass'})}else handle(b.token,{t:'ask3',suits:ss})}
     sync();return}
-  if(!q&&cur&&cur.bot&&cur.cards.length){const targets=G.players.filter(p=>p!==cur&&p.cards.length);if(!targets.length)return;
-    const ranks=[...new Set(cur.cards.map(c=>cardInfo(c,d).r))];
+  if(!q&&cur&&cur.bot){const targets=G.players.filter(p=>p!==cur&&p.cards.length);if(!targets.length)return;
+    const ranks=cur.cards.length?[...new Set(cur.cards.map(c=>cardInfo(c,d).r))]:ranksOf(d).map((_,i)=>i);
     handle(cur.token,{t:'ask',to:rnd(targets).token,rank:rnd(ranks)});sync()}}
 function scheduleBot(){if(!G||!G.started)return;const q=G.q,cur=G.players[G.turn];
   const need=q?(q.wait==='from'&&hp(q.from)&&hp(q.from).bot)||(q.wait==='to'&&hp(q.to)&&hp(q.to).bot&&G.st.answers==='manual'):(cur&&cur.bot);
@@ -664,7 +666,7 @@ function removePlayer(k,why){if(G.q&&(G.q.from===k.token||G.q.to===k.token)){cle
   conns.delete(k.token)}
 function subBot(k,why){if(k.bot)return;k.bot=true;k.subbed=true;k.online=false;k.name='🤖 '+k.name.replace(/^🤖 /,'');log(k.name+': '+why);fx('subbed',{name:k.name});
   if(G.q&&G.q.from===k.token&&G.q.wait==='from')botKey=''}
-function hostOver(){return G.players.filter(p=>p.cards.length).length<2&&!(closed()&&G.pile.length)}
+function hostOver(){return closed()?G.players.filter(p=>p.cards.length).length<2&&!G.pile.length:G.players.every(p=>!p.cards.length)}
 function sync(){if(G.started){const k=G.turn+'|'+(G.q?G.q.step+G.q.wait:'')+'|'+G.started;if(k!==G.tkey){G.tkey=k;G.turnAt=Date.now();G.turnEnds=G.st.timer&&!hostOver()?Date.now()+G.st.timer*1000:0}}else G.tkey='';
   sendAvs();store.set('sd-host',G);G.players.forEach(p=>{if(!p.bot)sendTo(p.token,{t:'state',v:viewFor(p.token)})});scheduleBot()}
 function act(m){if(isHost){const r=handle(me.token,m);sync();return r}if(hostConn&&hostConn.open)hostConn.send(m);else toast('Нет связи с комнатой…')}
@@ -936,7 +938,7 @@ function sortCards(arr,d){return [...arr].sort((a,b)=>{const x=cardInfo(a,d),y=c
 function nameOf(t){const p=V.players.find(p=>p.token===t);return p?p.name:'?'}
 
 function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=V.meIdx===V.turn,online=V.st.mode==='online',q=V.q;
-  const over=V.players.filter(p=>p.n>0).length<2&&!(V.closed&&V.pileN);
+  const over=V.closed?(V.players.filter(p=>p.n>0).length<2&&!V.pileN):V.players.every(p=>!p.n);
   $('over').classList.toggle('hidden',!over);$('qban').classList.add('hidden');document.querySelector('#game .actions').classList.toggle('hidden',over);
   if(over){const k=JSON.stringify(V.players.map(p=>[p.name,p.ch,p.s]));if($('over').dataset.k!==k){$('over').dataset.k=k;$('over').innerHTML=resultsHTML();const ab=$('againBtn');if(ab)ab.onclick=()=>act({t:'start'})}}else $('over').dataset.k='';
   $('turn').className='turn'+(mine?' mine':'')+(over?' hidden':'');
@@ -946,7 +948,7 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   {const cb=$('qCancel');if(cb)cb.onclick=()=>act({t:'cancelq'});const fx2=$('fMax');if(fx2)fx2.onclick=()=>{flashMin=false;store.set('sd-fmin',false);flashKey='';renderGame()}}
   const tb=$('tbar');if(tb){const tot=(V.st.timer||0)*1000;if(tot&&V.tl&&!over&&!(q&&q.wait==='to')){tb.style.transition='none';tb.style.width=(100*V.tl/tot)+'%';void tb.offsetWidth;tb.style.transition='width '+V.tl+'ms linear';tb.style.width='0%'}else tb.style.display='none'}
   if(mine&&!wasMine&&!over){SFX.turn();buzz([70,50,70])}wasMine=mine&&!over;
-  const canPick=online&&mine&&!q&&!over&&V.cards.length;
+  const canPick=online&&mine&&!q&&!over;
   $('players').innerHTML=V.players.map((p,i)=>`<div class="pl" data-tok="${esc(p.token)}"><div class="${i===V.turn?'now':''} ${p.online?'':'off'} ${canPick&&p.token!==me.token&&p.n?'pick':''}"><b>${avHTML(p.token,p.name,24)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${p.token===me.token?' (ты)':''}</span></b><small>🂠 ${p.n} · сундучков ${p.ch}</small></div></div>`).join('');
   $('myChests').classList.toggle('hidden',!V.chests.length);
   $('myChests').innerHTML='<span class="mut" style="font-size:14px;margin-right:4px">Мои сундучки:</span>'+V.chests.map(r=>`<span class="chip">${R[r]}</span>`).join('');
@@ -957,7 +959,7 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
     const cls=flipped?'back back-'+backStyle:(('s'+s+' ')+(sel.has(c)?'sel ':'')+(r===hlRank?'hl ':'')+(art?'court ':''));
     return `<button class="card ${cls} ${lastCards.size&&!lastCards.has(c)?'new':''}" data-c="${c}" aria-label="${flipped?'карта рубашкой вверх':R[r]+' '+SUITS[s]}"><span class="t">${R[r]}<small>${SUITS[s]}</small></span><span class="c">${art?`<span class="ava">${art}</span>`:`<span class="pip">${SUITS[s]}</span>`}</span><span class="t b">${R[r]}<small>${SUITS[s]}</small></span></button>`};
   const groups=[];cards.forEach(c=>{const r=cardInfo(c,d).r,g=groups[groups.length-1];if(!flipped&&g&&g.r===r)g.cs.push(c);else groups.push({r,cs:[c]})});
-  $('hand').innerHTML=cards.length?groups.map(g=>`<div class="stk${!flipped&&g.cs.length%4===3?' near':''}" data-k="${g.cs.length}">${g.cs.map(cardBtn).join('')}${!flipped&&g.cs.length>1?`<span class="cnt">×${g.cs.length}</span>`:''}</div>`).join(''):'<div class="empty">Карт нет</div>';
+  $('hand').innerHTML=cards.length?groups.map(g=>`<div class="stk${!flipped&&g.cs.length%4===3?' near':''}" data-k="${g.cs.length}">${g.cs.map(cardBtn).join('')}${!flipped&&g.cs.length>1?`<span class="cnt">×${g.cs.length}</span>`:''}</div>`).join(''):'<div class="empty">Карт нет — но ты всё равно ходишь и можешь спрашивать других</div>';
   layoutHand();
   lastCards=new Set(V.cards);
   $('hideBtn').textContent=flipped?'🙈':'👁';$('hideBtn').setAttribute('aria-pressed',flipped);
@@ -968,7 +970,7 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   document.querySelectorAll('.on-only').forEach(b=>b.classList.toggle('hidden',!online));
   $('give').disabled=!sel.size||flipped;$('give').textContent=sel.size?'Отдать ('+sel.size+')':'Отдать';
   $('next').disabled=!(mine||isHost)||over;
-  $('askBtn').disabled=!mine||!!q||!V.cards.length||over;
+  $('askBtn').disabled=!mine||!!q||over||!V.players.some(p=>p.token!==me.token&&p.n);
   $('askBtn').textContent=mine?(q?'Идёт вопрос…':'Спросить'):'Ждём свой ход';
   /* open deck */
   if(V.closed){$('open').innerHTML=`<h4>Колода · ${V.pileN}</h4>`+(V.pileN?`<div class="pile">${[...Array(Math.min(V.pileN,6)).keys()].map(i=>`<i class="back-${backStyle}" style="left:${i*5}px;top:${-i*2}px"></i>`).join('')}<span>${V.pileN} карт в закрытой колоде. Ошибся с вопросом — берёшь одну.</span></div>`:'<span class="mut" style="font-size:14px">Колода пуста</span>')}

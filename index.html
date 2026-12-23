@@ -404,6 +404,13 @@ body[data-table=winter]::before{content:"";position:fixed;inset:0;pointer-events
 .flyc{border-radius:9px}.flyc span{color:var(--sc)}
 .pickg button.s0,.pickg button.s1,.pickg button.s2,.pickg button.s3{color:var(--sc)}
 </style>
+<style>
+.turnfx{position:fixed;inset:0;z-index:34;display:grid;place-items:center;pointer-events:none;background:rgba(10,4,16,.35)}
+.turnfx>div{background:#fff;color:#2a1439;border-radius:22px;padding:16px 26px;display:grid;justify-items:center;gap:8px;box-shadow:0 16px 40px rgba(0,0,0,.45);animation:pop .3s}
+.turnfx b{font-size:26px;line-height:1.1;text-align:center}
+.turnfx.mine>div{background:var(--gold)}
+</style>
+<div class="turnfx hidden" id="turnFx"></div>
 <div class="chestfx hidden" id="chestFx"></div>
 <div class="flash hidden" id="flash"></div>
 <div class="pause hidden" id="pause">Связь с комнатой прервалась<small>Скорее всего, создатель свернул сайт. Игра продолжится сама, как только он вернётся.</small></div>
@@ -644,7 +651,7 @@ function scheduleBot(){if(!G||!G.started)return;const q=G.q,cur=G.players[G.turn
   const k=G.turn+'|'+(q?q.step+q.wait+q.from:'none')+'|'+G.fid;
   if(!need){clearTimeout(botT);botKey='';return}
   if(k===botKey)return;botKey=k;clearTimeout(botT);
-  botT=setTimeout(botStep,q?(q.wait==='to'?500+Math.random()*500:1100+Math.random()*800):1400+Math.random()*1000)}
+  botT=setTimeout(botStep,q?(q.wait==='to'?900+Math.random()*500:1500+Math.random()*800):3500+Math.random()*1000)}
 function setAv(tok,a){G.avs=G.avs||{};if(JSON.stringify(G.avs[tok])===JSON.stringify(a))return;G.avs[tok]=a;avDirty=true}
 let avDirty=true;
 function sendAvs(force){if(!avDirty&&!force)return;avDirty=false;AVS=Object.assign({},G.avs||{});G.players.forEach(p=>{if(!p.bot&&p.token!==me.token)sendTo(p.token,{t:'avs',m:G.avs||{}})})}
@@ -752,7 +759,7 @@ function onMsg(m){if(!m||typeof m!=='object')return;
   if(m.t==='got'){toast(m.from+' отдаёт тебе: '+m.cards.map(c=>vName(c)).join(' '),true)}}
 function vName(c){const d=V?V.st.deck:36,{r,s}=cardInfo(c,d);return ranksOf(d)[r]+SUITS[s]}
 
-function leave(silent){leaving=true;tgCloseGuard(false);tgColors();clearInterval(wd);clearInterval(hostClock);lastFx=null;roomCode='';setPause(false);hostStarting=false;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
+function leave(silent){leaving=true;vq=[];turnTok=null;shownFlashId=null;pendFlashId=null;tgCloseGuard(false);tgColors();clearInterval(wd);clearInterval(hostClock);lastFx=null;roomCode='';setPause(false);hostStarting=false;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
   if(isHost)store.del('sd-host');store.del('sd-session');isHost=false;G=null;V=null;sel.clear();la=null;
   ['ask','ans','giveSheet','menu','confirm','avSheet','chatSheet'].forEach(x=>$(x).classList.add('hidden'));
   history.replaceState(null,'',location.pathname);setNet('','');setTimeout(()=>leaving=false,50);show('home');initHome()}
@@ -861,11 +868,19 @@ function floatReact(f){const el=document.createElement('div');el.className='floa
 function laneBox(){let box=$('says');if(!box){box=document.createElement('div');box.id='says';box.className='says';document.body.appendChild(box)}return box}
 function banner(t,cls){const box=laneBox(),el=document.createElement('div');el.className='say ban '+(cls||'');el.innerHTML='<div class="sb"><b></b></div>';el.querySelector('b').textContent=t;box.appendChild(el);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},2800)}
 function bannerOld(t,cls){const el=document.createElement('div');el.className='banner '+(cls||'');el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2800)}
+/* ---------- visual queue: one big overlay at a time ---------- */
+let vq=[],vT=null,turnTok=null,shownFlashId=null,pendFlashId=null;
+function overlayBusy(){return ['flash','chestFx','turnFx'].some(id=>!$(id).classList.contains('hidden'))}
+function vEnq(fn){vq.push(fn);vRun()}
+function vRun(){clearTimeout(vT);if(!vq.length)return;if(overlayBusy()){vT=setTimeout(vRun,200);return}const fn=vq.shift();try{fn()}catch(e){}vT=setTimeout(vRun,200)}
+function showTurn(tok){if(!V)return;const p=V.players.find(x=>x.token===tok);if(!p)return;const el=$('turnFx'),mine=tok===me.token;
+  el.className='turnfx'+(mine?' mine':'');el.innerHTML=`<div>${avHTML(p.token,p.name,64)}<b>${mine?(LANG==='uz'?'Sening navbating!':'Твой ход!'):(LANG==='uz'?'Navbat: ':'Ходит ')+esc(p.name)}</b></div>`;
+  setTimeout(()=>el.classList.add('hidden'),1250)}
 function processFx(){const list=V.fx||[],max=list.reduce((m,f)=>Math.max(m,f.id),0);
   if(lastFx===null||max<lastFx){lastFx=max;return}
   list.filter(f=>f.id>lastFx).forEach(f=>{
     if(f.type==='move')flyCards(f);
-    if(f.type==='chest')setTimeout(()=>showChest(f),V.st.mode==='online'?1100:200);
+    if(f.type==='chest')vEnq(()=>showChest(f));
     if(f.type==='react')floatReact(f);
     if(f.type==='subbed')banner((LANG==='uz'?'🤖 Bot o‘ynaydi: ':'🤖 Вместо игрока играет бот: ')+f.name.replace(/^🤖 /,''));
     if(f.type==='say')showSay(f);
@@ -964,7 +979,9 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   const ha=$('hAlert'),gone=[];
   ha.classList.toggle('hidden',!gone.length);
   if(gone.length)ha.innerHTML=gone.map(p=>`<div><span><b>${esc(p.name)}</b> не в сети ${Math.floor(p.off/60000)} мин.</span><button data-sub="${esc(p.token)}">Заменить ботом</button></div>`).join('');
-  renderAsk();renderAns();renderFlash();processFx()}
+  renderAsk();renderAns();renderFlash();
+  {const ct=cur&&!over?cur.token:null;if(ct&&ct!==turnTok)vEnq(()=>showTurn(ct));turnTok=ct}
+  processFx()}
 
 /* asker sheet: choose player → rank; then count; then suits */
 function myRankCount(r,s){return V.cards.filter(c=>{const x=cardInfo(c,V.st.deck);return x.r===r&&(s===undefined||x.s===s)}).length}
@@ -1011,6 +1028,7 @@ let flashKey='',flashT=null;
 let flashMin=!!store.get('sd-fmin');
 function renderFlash(){const f=V.flash,el=$('flash');
   if(!f){el.classList.add('hidden');flashKey='';return}
+  if(f.id!==shownFlashId){if(pendFlashId===f.id)return;if(overlayBusy()||vq.length){pendFlashId=f.id;vEnq(()=>{pendFlashId=null;shownFlashId=f.id;flashKey='';renderFlash()});return}shownFlashId=f.id}
   const key=f.id+':'+f.ans;if(key===flashKey)return;flashKey=key;
   const manualMe=f.ans===null&&V.q&&V.q.to===me.token&&V.st.answers==='manual';
   if(manualMe){el.classList.add('hidden');return}

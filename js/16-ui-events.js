@@ -1,0 +1,69 @@
+/* Обработчики кнопок и профиль */
+/* ---------- UI events ---------- */
+let avPick=null,langPick='ru',backPick='chest';
+function drawBack(){$('backSeg').innerHTML=[['chest','Сундук'],['ikat','Атлас'],['stars','Ночь']].map(([k,t])=>`<button type="button" data-b="${k}" aria-pressed="${backPick===k}"><i class="bsw back-${k}"></i>${t}</button>`).join('')}
+function drawLang(){$('langSeg').innerHTML=[['ru','Русский'],['uz','O‘zbekcha']].map(([k,t])=>`<button type="button" data-l="${k}" aria-pressed="${langPick===k}">${t}</button>`).join('')}
+function renderAvBtn(){$('avBtn').innerHTML=avHTML(me.token,me.name||$('name').value,58)}
+function openProfile(){avPick=Object.assign({},me.avatar);langPick=LANG;drawLang();backPick=backStyle;drawBack();$('pName').value=me.name||$('name').value||'';
+  $('avTg').classList.toggle('hidden',!TG_PHOTO);drawAvGrid();$('avSheet').classList.remove('hidden')}
+function drawAvGrid(){const sv=me.avatar;me.avatar=avOk(avPick)||sv;$('avPrev').innerHTML=avHTML(me.token,$('pName').value,84);me.avatar=sv;$('avGrid').innerHTML=AV_E.map((e,i)=>`<button type="button" data-i="${i}" style="background:${AV_C[i%AV_C.length]}" aria-pressed="${avPick&&avPick.t==='e'&&avPick.e===e}">${e}</button>`).join('')}
+$('avBtn').onclick=openProfile;
+$('backSeg').onclick=e=>{const b=e.target.closest('button');if(b){backPick=b.dataset.b;drawBack()}};
+$('langSeg').onclick=e=>{const b=e.target.closest('button');if(b){langPick=b.dataset.l;drawLang()}};$('mProf').onclick=()=>{$('menu').classList.add('hidden');openProfile()};
+$('avGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;avPick={t:'e',e:AV_E[i],c:i%AV_C.length};drawAvGrid()};
+$('avTg').onclick=()=>{avPick={t:'tg',u:TG_PHOTO};drawAvGrid();toast('Выбрано фото из Telegram')};
+$('avFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{const c=document.createElement('canvas'),S=96;c.width=c.height=S;const k=Math.min(img.width,img.height),x=(img.width-k)/2,y=(img.height-k)/2;
+    c.getContext('2d').drawImage(img,x,y,k,k,0,0,S,S);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>15000&&q>.3){q-=.15;d=c.toDataURL('image/jpeg',q)}
+    URL.revokeObjectURL(url);avPick={t:'img',d};drawAvGrid();toast('Фото загружено')};img.onerror=()=>toast('Не удалось открыть картинку');img.src=url;e.target.value=''};
+$('avSave').onclick=()=>{const n=$('pName').value.trim().slice(0,16);if(!n){toast('Напиши имя');return}const a=avOk(avPick);
+  me.name=n;if(a){me.avatar=a;me.avSet=true}store.set('sd-me',me);LANG=langPick;store.set('sd-lang',LANG);backStyle=backPick;store.set('sd-back',backStyle);if(V)render();$('name').value=n;renderAvBtn();$('avSheet').classList.add('hidden');
+  if(roomCode){if(isHost){const p=hp(me.token);if(p){if(p.name!==n)log(p.name+' теперь '+n);p.name=n}setAv(me.token,me.avatar);sync()}else act({t:'profile',name:n,av:me.avatar})}};
+['avSheet','chatSheet'].forEach(id=>{const s=$(id);s.addEventListener('click',e=>{if(e.target===s||e.target.hasAttribute('data-close'))s.classList.add('hidden')})});
+$('name').addEventListener('input',renderAvBtn);
+function getName(){const n=$('name').value.trim();if(!n){homeErr('Сначала напиши своё имя');$('name').focus();return null}me.name=n.slice(0,16);store.set('sd-me',me);$('homeErr').classList.add('hidden');return me.name}
+$('create').onclick=()=>{if(getName())startHost(rndCode())};
+$('join').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!getName())return;if(c.length<4){homeErr('Введи код комнаты');return}startClient(c)};
+$('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+$('copyLink').onclick=()=>copy(roomLink());$('tgInvite').onclick=invite;$('tgInvite').classList.toggle('hidden',!TG);$('mCopy').onclick=()=>copy(roomLink());
+$('startBtn').onclick=()=>act({t:'start'});
+$('addBot').onclick=()=>act({t:'addbot'});
+$('hAlert').onclick=e=>{const b=e.target.closest('button');if(b)act({t:'sub',who:b.dataset.sub})};
+$('lPlayers').onclick=e=>{const b=e.target.closest('.kick');if(!b)return;const t=b.dataset.k;clearTimeout(kickT);
+  if(kickArm===t){kickArm=null;act({t:'kick',who:t})}else{kickArm=t;kickT=setTimeout(()=>{kickArm=null;renderLobby()},3000);renderLobby()}};
+$('leave1').onclick=()=>askLeave();
+$('hand').onclick=e=>{const b=e.target.closest('.card');if(!b)return;
+  if(flipped){flipped=false;renderGame();return}
+  if(V.st.mode==='online'){const st=b.closest('.stk');if(st&&+st.dataset.k>1)peekStack(st);return}
+  const c=+b.dataset.c;sel.has(c)?sel.delete(c):sel.add(c);b.classList.toggle('sel');
+  $('give').disabled=!sel.size;$('give').textContent=sel.size?'Отдать ('+sel.size+')':'Отдать'};
+$('give').onclick=()=>{if(!sel.size)return;$('giveTitle').textContent='Кому отдать '+[...sel].map(vName).join(' ')+'?';
+  $('giveList').innerHTML=V.players.filter(p=>p.token!==me.token).map(p=>`<button class="opt" data-t="${esc(p.token)}">${esc(p.name)}<small>${p.n} карт</small></button>`).join('')||'<p>В комнате больше никого нет</p>';
+  $('giveSheet').classList.remove('hidden')};
+$('giveList').onclick=e=>{const b=e.target.closest('button');if(!b)return;act({t:'give',to:b.dataset.t,cards:[...sel]});sel.clear();$('giveSheet').classList.add('hidden')};
+$('next').onclick=()=>act({t:'pass'});
+$('draw').onclick=()=>act({t:'draw'});
+$('reacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.chat){openChat();return}act({t:'react',e:b.dataset.e})};
+let chatTab='p';
+function openChat(){drawChat();$('chatSheet').classList.remove('hidden')}
+function drawChat(){$('chatTabs').innerHTML=[['p',LANG==='uz'?'Iboralar':'Фразы'],['s',LANG==='uz'?'Stikerlar':'Стикеры']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${chatTab===k}">${t}</button>`).join('');
+  $('chatBody').className=chatTab==='s'?'stkgrid':'phgrid';
+  $('chatBody').innerHTML=chatTab==='s'?STICKERS.map((st,i)=>`<button data-i="${i}"><span class="sv">${CHIBI.draw(st.w,st.s,st.f)}</span><small>${esc(L(st.t))}</small></button>`).join(''):PHRASES.map((p,i)=>`<button data-i="${i}">${esc(L(p))}</button>`).join('')}
+$('chatTabs').onclick=e=>{const b=e.target.closest('button');if(b){chatTab=b.dataset.tab;drawChat()}};
+$('chatBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;act({t:'say',k:chatTab,i:+b.dataset.i});$('chatSheet').classList.add('hidden')};
+$('muteBtn').onclick=()=>{muted=!muted;store.set('sd-mute',muted);$('muteBtn').textContent=muted?'🔇':'🔊';if(!muted)SFX.pop()};
+const BACKS={chest:'Золотой сундук',ikat:'Атлас',stars:'Ночное небо'};
+$('askBtn').onclick=()=>{la={step:'who'};renderAsk()};
+$('players').onclick=e=>{const pl=e.target.closest('.pl');if(!pl||!V||V.st.mode!=='online'||V.meIdx!==V.turn||V.q)return;const t=pl.dataset.tok,p=V.players.find(x=>x.token===t);
+  if(!p||t===me.token||!p.n)return;la={step:'rank',to:t};renderAsk()};
+$('hideBtn').onclick=()=>{flipped=!flipped;sel.clear();renderGame()};
+$('menuBtn').onclick=()=>{$('mAns').textContent=V.st.answers==='auto'?'Ответы: автоматически → сделать «отвечают сами»':'Ответы: отвечают сами → сделать автоматически';$('mAns').classList.toggle('hidden',!isHost||V.st.mode!=='online');$('mPass').classList.toggle('hidden',!(V.meIdx===V.turn||isHost));$('menuInfo').textContent=`Комната ${V.code} · ${V.st.mode==='online'?'онлайн':'оффлайн'} · колод: ${V.nd} по ${V.st.deck} карт · по ${V.per||V.st.hand} на руку`;$('menu').classList.remove('hidden')};
+$('mPass').onclick=()=>{act({t:'pass'});$('menu').classList.add('hidden')};
+$('mAns').onclick=()=>{act({t:'ansmode'});$('menu').classList.add('hidden')};
+$('mLobby').onclick=()=>{act({t:'lobby'});$('menu').classList.add('hidden')};
+$('mLeave').onclick=()=>{$('menu').classList.add('hidden');askLeave()};
+function askLeave(){if(!isHost){if(hostConn&&hostConn.open){try{hostConn.send({t:'bye'})}catch(e){}setTimeout(()=>leave(),250)}else leave();return}const others=G.players.filter(p=>p.token!==me.token&&!p.bot).length;if(!others){leave();return}$('confirm').classList.remove('hidden')}
+$('cYes').onclick=()=>{$('confirm').classList.add('hidden');conns.forEach(c=>{try{c.send({t:'closed'})}catch(e){}});setTimeout(()=>leave(),300)};
+$('cNo').onclick=()=>$('confirm').classList.add('hidden');
+['giveSheet','menu'].forEach(id=>{const s=$(id);s.addEventListener('click',e=>{if(e.target===s||e.target.hasAttribute('data-close'))s.classList.add('hidden')})});
+$('ask').addEventListener('click',e=>{if(e.target===$('ask')&&la){la=null;$('ask').classList.add('hidden')}});

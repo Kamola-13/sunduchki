@@ -260,3 +260,13 @@ body[data-table=winter]::before{content:"";position:fixed;inset:0;pointer-events
 .float.fst .sv{width:72px;height:72px;border-radius:50%;overflow:hidden;display:block;margin:0 auto;box-shadow:0 8px 20px rgba(0,0,0,.45)}.float.fst .sv svg{width:100%;height:100%;display:block}
 .float.fst b{display:block;font-size:15px;color:#fff;text-shadow:0 2px 6px #000;margin-top:4px;white-space:nowrap}
 .emgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.emgrid button{background:var(--bg3);font-size:32px;min-height:60px}
+
+/* подписи в ряду и компактный список стикеров */
+.reacts .qst{display:grid;justify-items:center;gap:2px;padding:4px 2px 5px;min-height:0}
+.reacts .qst .sv{width:36px;height:36px}
+.reacts .qst small{font-size:10px;line-height:1.1;font-weight:600;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center;max-width:100%}
+.reacts .chatb{align-self:stretch}
+.stkgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stkgrid button{padding:6px 2px}
+.stkgrid .sv{width:52px;height:52px;aspect-ratio:auto}
+.stkgrid small{font-size:10.5px}

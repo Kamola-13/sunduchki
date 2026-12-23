@@ -44,9 +44,9 @@ $('giveList').onclick=e=>{const b=e.target.closest('button');if(!b)return;act({t
 $('next').onclick=()=>act({t:'pass'});
 $('draw').onclick=()=>act({t:'draw'});
 $('reacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.chat){openChat();return}if(b.dataset.st!==undefined){act({t:'say',k:'s',i:+b.dataset.st});return}act({t:'react',e:b.dataset.e})};
-let chatTab='p';
+let chatTab='s';
 function openChat(){drawChat();$('chatSheet').classList.remove('hidden')}
-function drawChat(){$('chatTabs').innerHTML=[['p',LANG==='uz'?'Iboralar':'Фразы'],['s',LANG==='uz'?'Stikerlar':'Стикеры'],['e',LANG==='uz'?'Emoji':'Эмодзи']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${chatTab===k}">${t}</button>`).join('');
+function drawChat(){$('chatTabs').innerHTML=[['s',LANG==='uz'?'Stikerlar':'Стикеры'],['p',LANG==='uz'?'Iboralar':'Фразы'],['e',LANG==='uz'?'Emoji':'Эмодзи']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${chatTab===k}">${t}</button>`).join('');
   $('chatBody').className=chatTab==='s'?'stkgrid':chatTab==='e'?'emgrid':'phgrid';
   $('chatBody').innerHTML=chatTab==='s'?STICKERS.map((st,i)=>`<button data-i="${i}"><span class="sv">${CHIBI.draw(st.w,st.s,st.f)}</span><small>${esc(L(st.t))}</small></button>`).join('')
     :chatTab==='e'?EMOJIS.map(e=>`<button data-e="${e}">${e}</button>`).join('')

@@ -41,7 +41,7 @@ const ACH={
   rich:['💰',['Магнат','Magnat'],['3 сундука и больше','3 va undan ko‘p sandiq']],
 };
 // Стикеры в ряду под рукой (номера из STICKERS) и эмодзи для вкладки 💬
-const QUICK_STICKERS=[0,4,2,3,5];
+const QUICK_STICKERS=[0,4,1,2,5];
 const EMOJIS=['😂','😱','👏','🤔','🔥','😭','❤️','😎'];
 let LANG='ru';
 const L=pair=>Array.isArray(pair)?(pair[LANG==='uz'?1:0]||pair[0]):'';

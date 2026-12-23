@@ -69,7 +69,7 @@ function handle(token,m){
     else removePlayer(p,'выходит из игры — карты ушли в открытые');
     return}
   if(m.t==='say'&&G.started){const k=m.k==='s'?'s':'p',i=m.i|0,lst=k==='s'?STICKERS:PHRASES,now=Date.now();if(i>=0&&i<lst.length&&now-(p.lastS||0)>1500){p.lastS=now;fx('say',{tok:p.token,name:p.name,k,i})}}
-  if(m.t==='react'&&G.started){const E=['😂','😱','👏','🤔','🔥','😭'];const now=Date.now();if(E.includes(m.e)&&now-(p.lastR||0)>700){p.lastR=now;fx('react',{e:m.e,name:p.name})}}
+  if(m.t==='react'&&G.started){const E=EMOJIS;const now=Date.now();if(E.includes(m.e)&&now-(p.lastR||0)>700){p.lastR=now;fx('react',{e:m.e,name:p.name})}}
   if(m.t==='pass'&&G.started&&(isTurn||token===me.token)){clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;advance();log('Ход переходит к '+G.players[G.turn].name)}
   if(G.started&&G.st.mode==='online'){
     if(m.t==='ask'&&!q&&isTurn){const to=hp(m.to),r=+m.rank;if(!to||to===p||!to.cards.length||!(r>=0&&r<R.length))return;

@@ -73,7 +73,7 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   $('log').innerHTML=(logOpen?V.log:V.log.slice(0,1)).map(l=>`<div>${esc(l)}</div>`).join('')+(V.log.length>1?`<button id="logMore">${logOpen?'Свернуть ▴':'История ▾'}</button>`:'');
   {const lm=$('logMore');if(lm)lm.onclick=()=>{logOpen=!logOpen;renderGame()}}
   document.querySelectorAll('.hostonly').forEach(b=>b.classList.toggle('hidden',!isHost));
-  $('reacts').innerHTML=['😂','😱','👏','🤔','🔥'].map(e=>`<button data-e="${e}" aria-label="Реакция ${e}">${e}</button>`).join('')+'<button data-chat="1" class="chatb" aria-label="Фразы и стикеры">💬</button>';
+  $('reacts').innerHTML=QUICK_STICKERS.map(i=>`<button data-st="${i}" class="qst" aria-label="${esc(L(STICKERS[i].t))}"><span class="sv">${stickerHead(i)}</span></button>`).join('')+'<button data-chat="1" class="chatb" aria-label="Фразы, стикеры, эмодзи">💬</button>';
   $('muteBtn').textContent=muted?'🔇':'🔊';
   const ha=$('hAlert'),gone=[];
   ha.classList.toggle('hidden',!gone.length);

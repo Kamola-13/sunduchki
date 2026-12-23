@@ -19,7 +19,9 @@ function showChest(f){const el=$('chestFx'),w=wordsOf(V.st.deck)[f.rank]||'';
   el.classList.remove('hidden');el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
   SFX.chest();if(f.tok===me.token)buzz([90,50,90,50,220]);
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.add('hidden'),2900)}
-function showSay(f){const box=laneBox();
+function floatSticker(f){const st=STICKERS[f.i];if(!st)return;const el=document.createElement('div');el.className='float fst';el.style.left=(10+Math.random()*58)+'%';
+  el.innerHTML=`<span class="sv">${stickerHead(f.i)}</span><b>${esc(L(st.t))}</b><small>${esc(f.name)}</small>`;document.body.appendChild(el);SFX.pop();setTimeout(()=>el.remove(),2900)}
+function showSay(f){if(f.k==='s'){floatSticker(f);return}const box=laneBox();
   const el=document.createElement('div');el.className='say'+(f.k==='s'?' stk':'');
   const body=f.k==='s'?(()=>{const st=STICKERS[f.i];return st?`<div class="sv">${CHIBI.draw(st.w,st.s,st.f)}</div><b>${esc(L(st.t))}</b>`:''})():`<b>${esc(L(PHRASES[f.i]))}</b>`;
   el.innerHTML=`<div class="sh">${avHTML(f.tok,f.name,28)}<small>${esc(f.name)}</small></div><div class="sb">${body}</div>`;

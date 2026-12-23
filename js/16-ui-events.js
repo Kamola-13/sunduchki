@@ -43,14 +43,16 @@ $('give').onclick=()=>{if(!sel.size)return;$('giveTitle').textContent='Кому 
 $('giveList').onclick=e=>{const b=e.target.closest('button');if(!b)return;act({t:'give',to:b.dataset.t,cards:[...sel]});sel.clear();$('giveSheet').classList.add('hidden')};
 $('next').onclick=()=>act({t:'pass'});
 $('draw').onclick=()=>act({t:'draw'});
-$('reacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.chat){openChat();return}act({t:'react',e:b.dataset.e})};
+$('reacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.chat){openChat();return}if(b.dataset.st!==undefined){act({t:'say',k:'s',i:+b.dataset.st});return}act({t:'react',e:b.dataset.e})};
 let chatTab='p';
 function openChat(){drawChat();$('chatSheet').classList.remove('hidden')}
-function drawChat(){$('chatTabs').innerHTML=[['p',LANG==='uz'?'Iboralar':'Фразы'],['s',LANG==='uz'?'Stikerlar':'Стикеры']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${chatTab===k}">${t}</button>`).join('');
-  $('chatBody').className=chatTab==='s'?'stkgrid':'phgrid';
-  $('chatBody').innerHTML=chatTab==='s'?STICKERS.map((st,i)=>`<button data-i="${i}"><span class="sv">${CHIBI.draw(st.w,st.s,st.f)}</span><small>${esc(L(st.t))}</small></button>`).join(''):PHRASES.map((p,i)=>`<button data-i="${i}">${esc(L(p))}</button>`).join('')}
+function drawChat(){$('chatTabs').innerHTML=[['p',LANG==='uz'?'Iboralar':'Фразы'],['s',LANG==='uz'?'Stikerlar':'Стикеры'],['e',LANG==='uz'?'Emoji':'Эмодзи']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${chatTab===k}">${t}</button>`).join('');
+  $('chatBody').className=chatTab==='s'?'stkgrid':chatTab==='e'?'emgrid':'phgrid';
+  $('chatBody').innerHTML=chatTab==='s'?STICKERS.map((st,i)=>`<button data-i="${i}"><span class="sv">${CHIBI.draw(st.w,st.s,st.f)}</span><small>${esc(L(st.t))}</small></button>`).join('')
+    :chatTab==='e'?EMOJIS.map(e=>`<button data-e="${e}">${e}</button>`).join('')
+    :PHRASES.map((p,i)=>`<button data-i="${i}">${esc(L(p))}</button>`).join('')}
 $('chatTabs').onclick=e=>{const b=e.target.closest('button');if(b){chatTab=b.dataset.tab;drawChat()}};
-$('chatBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;act({t:'say',k:chatTab,i:+b.dataset.i});$('chatSheet').classList.add('hidden')};
+$('chatBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.e)act({t:'react',e:b.dataset.e});else act({t:'say',k:chatTab,i:+b.dataset.i});$('chatSheet').classList.add('hidden')};
 $('muteBtn').onclick=()=>{muted=!muted;store.set('sd-mute',muted);$('muteBtn').textContent=muted?'🔇':'🔊';if(!muted)SFX.pop()};
 const BACKS={chest:'Золотой сундук',ikat:'Атлас',stars:'Ночное небо'};
 $('askBtn').onclick=()=>{la={step:'who'};renderAsk()};

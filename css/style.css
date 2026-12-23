@@ -252,3 +252,11 @@ body[data-table=winter]::before{content:"";position:fixed;inset:0;pointer-events
 .turnfx>div{background:#fff;color:#2a1439;border-radius:22px;padding:16px 26px;display:grid;justify-items:center;gap:8px;box-shadow:0 16px 40px rgba(0,0,0,.45);animation:pop .3s}
 .turnfx b{font-size:26px;line-height:1.1;text-align:center}
 .turnfx.mine>div{background:var(--gold)}
+
+/* стикеры в ряду реакций */
+.reacts .qst{padding:3px;max-width:58px}
+.reacts .qst .sv{width:40px;height:40px;border-radius:50%;overflow:hidden;display:block;margin:0 auto}.reacts .qst .sv svg{width:100%;height:100%;display:block}
+.float.fst{animation-duration:2.8s}
+.float.fst .sv{width:72px;height:72px;border-radius:50%;overflow:hidden;display:block;margin:0 auto;box-shadow:0 8px 20px rgba(0,0,0,.45)}.float.fst .sv svg{width:100%;height:100%;display:block}
+.float.fst b{display:block;font-size:15px;color:#fff;text-shadow:0 2px 6px #000;margin-top:4px;white-space:nowrap}
+.emgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.emgrid button{background:var(--bg3);font-size:32px;min-height:60px}

@@ -40,4 +40,4 @@ return {draw,court:function(r,s,R){const p=PAL[s],L=R[r],bg=`<rect width="60" he
   const add=x=>x.replace('<svg viewBox="0 0 60 60" aria-hidden="true">','<svg viewBox="0 0 60 60" aria-hidden="true">'+bg);
   if(L==='В')return add(J(p,'grin'));if(L==='Д')return add(Q(p,'shine'));if(L==='К')return add(K(p,'smile'));return ''}}})();
 const courtArt=CHIBI.court;
-const stickerHead=i=>{const st=STICKERS[i];return st?CHIBI.draw(st.w,st.s,st.f).replace('viewBox="0 0 60 60"','viewBox="11 9 38 38"'):''};
+const stickerHead=i=>{const st=STICKERS[i];return st?CHIBI.draw(st.w,st.s,st.f).replace('viewBox="0 0 60 60"','viewBox="6 2 48 48"'):''};

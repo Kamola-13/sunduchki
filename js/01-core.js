@@ -12,7 +12,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 let me=store.get('sd-me')||{token:Math.random().toString(36).slice(2)+Date.now().toString(36),name:''};
 store.set('sd-me',me);
 let peer=null,hostConn=null,isHost=false,G=null,V=null,conns=new Map(),sel=new Set(),lastCards=new Set(),roomCode='',retry=0,toastT,leaving=false;
-let logOpen=false,kickArm=null,kickT=null,flipped=false,la=null,pickCount=0,pickSuits=[0,0,0,0],qKey='';
+let logOpen=true,kickArm=null,kickT=null,flipped=false,la=null,pickCount=0,pickSuits=[0,0,0,0],qKey='';
 
 /* ---------- helpers ---------- */
 const ranksOf=deck=>deck===36?R36:R52;

@@ -31,9 +31,7 @@ function mini(c,d){const{r,s}=cardInfo(c,d);return `<span class="mini s${s}">${r
 function sortCards(arr,d){return [...arr].sort((a,b)=>{const x=cardInfo(a,d),y=cardInfo(b,d);return x.r-y.r||x.s-y.s||a-b})}
 function nameOf(t){const p=V.players.find(p=>p.token===t);return p?p.name:'?'}
 
-let logT=null,logTurn=null;
 function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=V.meIdx===V.turn,online=V.st.mode==='online',q=V.q;
-  if(logOpen&&cur&&cur.token!==logTurn){logOpen=false;clearTimeout(logT)}logTurn=cur?cur.token:null;
   const over=V.closed?(V.players.filter(p=>p.n>0).length<2&&!V.pileN):V.players.every(p=>!p.n);
   $('over').classList.toggle('hidden',!over);$('qban').classList.add('hidden');document.querySelector('#game .actions').classList.toggle('hidden',over);
   if(over){const k=JSON.stringify(V.players.map(p=>[p.name,p.ch,p.s]));if($('over').dataset.k!==k){$('over').dataset.k=k;$('over').innerHTML=resultsHTML();const ab=$('againBtn');if(ab)ab.onclick=()=>act({t:'start'})}}else $('over').dataset.k='';
@@ -73,7 +71,7 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   else $('open').innerHTML=V.open.length?`<div class="openline"><span>Открыто:</span>${sortCards(V.open,d).map(c=>mini(c,d)).join('')}</div>`:'';
   $('open').classList.toggle('hidden',!V.closed&&!V.open.length);
   $('log').innerHTML=(logOpen?V.log:V.log.slice(0,1)).map(l=>`<div>${esc(l)}</div>`).join('')+(V.log.length>1?`<button id="logMore">${logOpen?'Свернуть ▴':'История ▾'}</button>`:'');
-  {const lm=$('logMore');if(lm)lm.onclick=()=>{logOpen=!logOpen;clearTimeout(logT);if(logOpen)logT=setTimeout(()=>{logOpen=false;if(V&&V.started)renderGame()},20000);renderGame()}}
+  {const lm=$('logMore');if(lm)lm.onclick=()=>{logOpen=!logOpen;renderGame()}}
 
   document.querySelectorAll('.hostonly').forEach(b=>b.classList.toggle('hidden',!isHost));
   $('reacts').innerHTML=QUICK_STICKERS.map(i=>`<button data-st="${i}" class="qst" aria-label="${esc(L(STICKERS[i].t))}"><span class="sv">${stickerHead(i)}</span><small>${esc(L(STICKERS[i].t))}</small></button>`).join('')+'<button data-chat="1" class="chatb" aria-label="Фразы, стикеры, эмодзи">💬</button>';

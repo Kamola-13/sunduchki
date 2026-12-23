@@ -81,7 +81,6 @@ function handle(token,m){
     if(m.t==='answer'&&q&&q.to===token&&q.wait==='to'){
       if(!!m.yes!==truthOf(q)){sendTo(token,{t:'warn',k:'warn_check'});return}
       resolve(q)}
-    if(m.t==='cancelq'&&q&&(q.from===token||token===me.token)){clearTimeout(qTimer);G.q=null;G.flash=null;log('L_cancel')}
   }
   if(token!==me.token)return;
   if(m.t==='settings'&&!G.started){Object.assign(G.st,m.st)}

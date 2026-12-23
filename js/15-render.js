@@ -37,10 +37,9 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   $('over').classList.toggle('hidden',!over);$('qban').classList.add('hidden');document.querySelector('#game .actions').classList.toggle('hidden',over);
   if(over){const k=JSON.stringify(V.players.map(p=>[p.name,p.ch,p.s]));if($('over').dataset.k!==k){$('over').dataset.k=k;$('over').innerHTML=resultsHTML();const ab=$('againBtn');if(ab)ab.onclick=()=>act({t:'start'})}}else $('over').dataset.k='';
   $('turn').className='turn'+(mine?' mine':'')+(over?' hidden':'');
-  const canCancel=q&&(q.from===me.token||isHost);
-  $('turn').innerHTML=!cur?'':q?`<span class="tq">${avHTML(q.from,nameOf(q.from),26)}<span>${t('asks','<b>'+esc(nameOf(q.from))+'</b>','<b>'+esc(nameOf(q.to))+'</b>')}<small>${q.wait==='to'?'«'+esc(qTextL(q,d))+'» · '+t('waiting_ans'):t('yes_next',q.step+1)}</small></span></span>`+(canCancel?`<button id="qCancel" aria-label="${t('cancel_q')}">✕</button>`:'')+(flashMin&&q.from!==me.token&&q.to!==me.token?`<button id="fMax" aria-label="${t('show_big')}">⤢</button>`:'')
+  $('turn').innerHTML=!cur?'':q?`<span class="tq">${avHTML(q.from,nameOf(q.from),26)}<span>${t('asks','<b>'+esc(nameOf(q.from))+'</b>','<b>'+esc(nameOf(q.to))+'</b>')}<small>${q.wait==='to'?'«'+esc(qTextL(q,d))+'» · '+t('waiting_ans'):t('yes_next',q.step+1)}</small></span></span>`+(flashMin&&q.from!==me.token&&q.to!==me.token?`<button id="fMax" aria-label="${t('show_big')}">⤢</button>`:'')
     :(mine?`<span><b>${t('your_turn')}</b>${online?`<small>${t('tap_player')}</small>`:''}</span>`:`<span class="tq">${avHTML(cur.token,cur.name,26)}<span>${t('turn_of','<b>'+esc(cur.name)+'</b>')}</span></span>`)+'<i class="tbar" id="tbar"></i>';
-  {const cb=$('qCancel');if(cb)cb.onclick=()=>act({t:'cancelq'});const fx2=$('fMax');if(fx2)fx2.onclick=()=>{flashMin=false;store.set('sd-fmin',false);flashKey='';renderGame()}}
+  {const fx2=$('fMax');if(fx2)fx2.onclick=()=>{flashMin=false;store.set('sd-fmin',false);flashKey='';renderGame()}}
   const tb=$('tbar');if(tb){const tot=(V.st.timer||0)*1000;if(tot&&V.tl&&!over&&!(q&&q.wait==='to')){tb.style.transition='none';tb.style.width=(100*V.tl/tot)+'%';void tb.offsetWidth;tb.style.transition='width '+V.tl+'ms linear';tb.style.width='0%'}else tb.style.display='none'}
   if(mine&&!wasMine&&!over){SFX.turn();buzz([70,50,70])}wasMine=mine&&!over;
   const canPick=online&&mine&&!q&&!over;
@@ -96,12 +95,12 @@ function renderAsk(){const sh=$('ask'),b=$('askBody'),q=V.q,d=V.st.deck,R=ranksO
     const w=LANG==='uz'?(d===36?U36:U52)[q.rank]:W[q.rank];
     if(q.step===1){const max=Math.min(12,4*V.nd-myRankCount(q.rank));
       html=`<h3>${t('q2_title',esc(nameOf(q.to)))}</h3><p>${t('q2_p',w)}</p>${haveLine(q.rank)}<div class="pickg">`+[...Array(max).keys()].map(i=>`<button data-n="${i+1}" aria-pressed="${pickCount===i+1}">${i+1}</button>`).join('')+'</div>'+
-        `<button class="gold big" id="askGo" ${pickCount?'':'disabled'}>${t('ask')}</button><button id="qCancel2">${t('cancel_q')}</button>`}
+        `<button class="gold big" id="askGo" ${pickCount?'':'disabled'}>${t('ask')}</button>`}
     else{const tot=pickSuits.reduce((a,b)=>a+b,0);
       html=`<h3>${t('q3_title')}</h3><p>${t('q3_p',q.count)}</p>${haveLine(q.rank)}<div class="pickg">`+SUITS.map((s,i)=>{const lim=V.nd-myRankCount(q.rank,i);
         return `<button class="s${i}" data-s="${i}" aria-pressed="${pickSuits[i]>0}" ${lim<=0?'disabled':''}>${s}${V.nd>1?`<small>×${pickSuits[i]}</small>`:''}</button>`}).join('')+'</div>'+
         (V.nd>1?`<button id="sReset">${t('reset')}</button>`:'')+
-        `<button class="gold big" id="askGo" ${tot===q.count?'':'disabled'}>${t('ask_n',tot,q.count)}</button><button id="qCancel2">${t('cancel_q')}</button>`}
+        `<button class="gold big" id="askGo" ${tot===q.count?'':'disabled'}>${t('ask_n',tot,q.count)}</button>`}
   } else if(la&&!q&&V.meIdx===V.turn){
     if(la.step==='who'){html=`<h3>${t('who')}</h3><div style="display:grid;gap:8px">`+V.players.filter(p=>p.token!==me.token&&p.n>0).map(p=>`<button class="opt" data-t="${esc(p.token)}">${esc(p.name)}<small>${t('cards_n',p.n)}</small></button>`).join('')+`</div><button data-x>${t('cancel')}</button>`}
     else{const ranks=R.map((_,i)=>i);
@@ -120,7 +119,6 @@ $('askBody').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)re
   if(t.dataset.n){pickCount=+t.dataset.n;renderAsk();return}
   if(t.dataset.s!==undefined){const i=+t.dataset.s,lim=V.nd-myRankCount(q.rank,i),tot=pickSuits.reduce((a,b)=>a+b,0);
     if(V.nd===1)pickSuits[i]=pickSuits[i]?0:(tot<q.count?1:0);else if(tot<q.count&&pickSuits[i]<lim)pickSuits[i]++;renderAsk();return}
-  if(t.id==='qCancel2'){act({t:'cancelq'});return}
   if(t.id==='sReset'){pickSuits=[0,0,0,0];renderAsk();return}
   if(t.id==='askGo'){if(q.step===1)act({t:'ask2',count:pickCount});else{const ss=[];pickSuits.forEach((n,i)=>{for(let k=0;k<n;k++)ss.push(i)});act({t:'ask3',suits:ss})}}};
 

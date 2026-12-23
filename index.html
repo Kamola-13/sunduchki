@@ -60,7 +60,8 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <h2>Играйте в сундучки без колоды</h2>
   <p class="mut">Один создаёт комнату, остальные входят по коду. У каждого своя рука, колода общая, карты передаются в одно касание.</p>
   <div class="box">
-    <label>Твоё имя<input id="name" maxlength="16" autocomplete="nickname" placeholder="Например, Камола"></label>
+    <div class="prof"><button type="button" class="avbtn" id="avBtn" aria-label="Сменить аватар"></button>
+      <label>Твоё имя<input id="name" maxlength="16" autocomplete="nickname" placeholder="Например, Камола"></label></div>
     <div id="createWrap" style="display:grid;gap:12px"><button class="gold big" id="create">Создать комнату</button>
     <div class="or" id="orTxt">или войти в комнату друга</div></div>
     <div class="row" id="joinRow"><input id="joinCode" class="codein" maxlength="5" placeholder="КОД" autocomplete="off" style="flex:1.3"><button id="join">Войти</button></div>
@@ -90,6 +91,20 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
 .plist span{background:var(--bg3);border-radius:10px;padding:6px 12px}
 .plist span.me{outline:2px solid var(--gold)}
 .plist span.off{opacity:.45}
+.prof{display:flex;gap:12px;align-items:flex-end}.prof label{flex:1}
+.avbtn{width:58px;height:58px;min-height:0;padding:0;border-radius:50%;flex:none;position:relative;overflow:visible}
+.avbtn::after{content:"✎";position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#2a1439;font-size:13px;display:grid;place-items:center}
+.av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;flex:none;vertical-align:middle;line-height:1}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.avgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.avgrid button{padding:0;min-height:0;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:26px}
+.avgrid button[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:2px}
+.upl{display:grid;place-items:center;border-radius:12px;min-height:44px;background:var(--bg3);font-weight:600;cursor:pointer;flex:1}
+#avPrev{display:flex;justify-content:center}
+.plist span .av{margin-right:2px}
+.pl b{display:flex!important;align-items:center;gap:6px}
+.podium .av{margin:0 auto 4px}
+.flash .fav{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:4px}
 .botrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.botrow button{background:var(--bg3)}.botrow small{opacity:.7;font-weight:500}.botrow .mut{font-size:13px;flex:1 1 160px}
 .plist span{display:inline-flex;align-items:center;gap:6px}
 .plist .kick{min-height:32px;padding:2px 10px;border-radius:8px;background:rgba(255,255,255,.12);font-size:14px}
@@ -219,6 +234,16 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <button data-close>Отмена</button>
 </div></div>
 
+<div class="sheet hidden" id="avSheet"><div>
+  <h3>Мой профиль</h3>
+  <div id="avPrev"></div>
+  <label>Имя<input id="pName" maxlength="16" autocomplete="nickname"></label>
+  <p>Выбери аватар:</p>
+  <div class="avgrid" id="avGrid"></div>
+  <div class="row"><button id="avTg" class="hidden">Фото из Telegram</button><label class="upl"><input type="file" id="avFile" accept="image/*" hidden>Загрузить фото</label></div>
+  <button class="gold" id="avSave">Сохранить</button>
+  <button data-close>Отмена</button>
+</div></div>
 <div class="sheet hidden" id="confirm"><div>
   <h3>Закрыть комнату?</h3>
   <p>Игра хранится на твоём телефоне. Если выйдешь, она закончится для всех игроков.</p>
@@ -230,6 +255,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <p id="menuInfo"></p>
   <button class="opt" id="mCopy">Скопировать ссылку на комнату</button>
   <button class="opt" id="mPass">Передать ход следующему</button>
+  <button class="opt" id="mProf">Мой профиль: имя и аватар</button>
   <button class="opt" id="mBack"></button>
   <button class="opt hostonly" id="mRedeal">Раздать заново</button>
   <button class="opt hostonly" id="mLobby">Изменить настройки и раздать</button>
@@ -363,6 +389,18 @@ function rndCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function autoDecks(st,n){return Math.max(1,Math.ceil(Math.max(n,2)*(st.hand||5)*(st.hand?1.6:1)/st.deck))}
 function perHand(st,n,total){return st.hand||Math.floor(total/Math.max(n,1))}
+/* ---------- avatars ---------- */
+const AV_E=['🦊','🐱','🐼','🐸','🐰','🦁','🐵','🐨','🐯','🐻','🦄','🐧'],AV_C=['#fde4e8','#e2effc','#e0f5ea','#fff1cc','#ece4fb','#ffe6d5'];
+let AVS={};
+function avOk(a){if(!a||typeof a!=='object')return null;
+  if(a.t==='e'&&AV_E.concat(['🤖']).includes(a.e))return{t:'e',e:a.e,c:Math.abs(a.c|0)%AV_C.length};
+  if(a.t==='tg'&&typeof a.u==='string'&&/^https:\/\/[^\s"'<>]{5,400}$/.test(a.u))return{t:'tg',u:a.u};
+  if(a.t==='img'&&typeof a.d==='string'&&a.d.length<16000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(a.d))return{t:'img',d:a.d};return null}
+function avHTML(tok,name,px){const a=tok===me.token?me.avatar:AVS[tok];const sz=`width:${px}px;height:${px}px`;
+  if(a&&(a.t==='tg'||a.t==='img'))return `<span class="av" style="${sz};background:#ece4fb;color:#2a1439;font-size:${Math.round(px*.5)}px;font-weight:700;position:relative">${esc((name||'?').replace(/^🤖 /,'')[0]||'?')}<img src="${esc(a.t==='tg'?a.u:a.d)}" alt="" style="position:absolute;inset:0" onerror="this.remove()"></span>`;
+  const e=a&&a.t==='e'?a.e:(String(tok).startsWith('bot-')?'🤖':(name||'?').replace(/^🤖 /,'')[0]||'?'),c=a&&a.t==='e'?AV_C[a.c]:'#ece4fb';
+  return `<span class="av" style="${sz};background:${c};color:#2a1439;font-size:${Math.round(px*.55)}px;font-weight:700">${esc(e)}</span>`}
+if(!me.avatar){me.avatar={t:'e',e:AV_E[Math.floor(Math.random()*AV_E.length)],c:Math.floor(Math.random()*AV_C.length)};store.set('sd-me',me)}
 /* ---------- Telegram Mini App ---------- */
 const TGW=window.Telegram&&window.Telegram.WebApp,TG=!!(TGW&&TGW.initData),TG_LINK='https://t.me/sunduchki_s21_bot/sunduchki';
 const tgv=v=>{try{return TGW.isVersionAtLeast(v)}catch(e){return false}};
@@ -372,7 +410,8 @@ tgColors();
 function tgCloseGuard(on){if(!TG||!tgv('6.2'))return;try{on?TGW.enableClosingConfirmation():TGW.disableClosingConfirmation()}catch(e){}}
 function urlRoom(){const q=new URLSearchParams(location.search).get('room');if(q)return q.toUpperCase();
   const sp=TG&&TGW.initDataUnsafe&&TGW.initDataUnsafe.start_param;return sp?String(sp).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5):''}
-if(TG&&!me.name){try{const u=TGW.initDataUnsafe.user;if(u&&u.first_name){me.name=u.first_name.slice(0,16);store.set('sd-me',me)}}catch(e){}}
+const TG_PHOTO=(()=>{try{const u=TG&&TGW.initDataUnsafe.user;return u&&u.photo_url&&/^https:\/\//.test(u.photo_url)?u.photo_url:''}catch(e){return ''}})();
+if(TG&&!me.name){try{const u=TGW.initDataUnsafe.user;if(u&&u.first_name){me.name=u.first_name.slice(0,16)}}catch(e){}if(TG_PHOTO&&!me.avSet)me.avatar={t:'tg',u:TG_PHOTO};store.set('sd-me',me)}
 function roomLink(){return TG?TG_LINK+'?startapp='+roomCode:location.origin+location.pathname+'?room='+roomCode}
 function invite(){const link=roomLink(),txt='Заходи играть в Сундучки! Комната '+roomCode;
   const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt);
@@ -412,7 +451,7 @@ function truthOf(q){const p=hp(q.to);if(!p)return false;const have=rankCards(p,q
   return q.step===1?have.length>0:q.step===2?have.length===q.count:have.map(c=>cardInfo(c,G.st.deck).s).sort().join()===q.suits.join()}
 let qTimer=null,hostClock=null;
 function pose(q){clearTimeout(qTimer);G.fid=(G.fid||0)+1;
-  G.flash={id:G.fid,from:hp(q.from).name,to:hp(q.to).name,step:q.step,text:qText(q,G.st.deck),ans:null,extra:''};
+  G.flash={id:G.fid,ft:q.from,tt:q.to,from:hp(q.from).name,to:hp(q.to).name,step:q.step,text:qText(q,G.st.deck),ans:null,extra:''};
   const auto=G.st.answers!=='manual';
   qTimer=setTimeout(()=>{if(G&&G.q===q&&q.wait==='to'){resolve(q);sync()}},auto?1400:20000)}
 function resolve(q){clearTimeout(qTimer);const p=hp(q.to),from=hp(q.from),truth=truthOf(q);
@@ -429,6 +468,8 @@ function resolve(q){clearTimeout(qTimer);const p=hp(q.to),from=hp(q.from),truth=
   G.q=null;if(from&&!from.cards.length){if(closed()&&G.pile.length)drawFor(from,' (кончились карты)');else advance()}}
 function handle(token,m){
   let p=hp(token);
+  if(m.t==='hello'||m.t==='profile'){const a=avOk(m.av);if(a)setAv(token,a)}
+  if(m.t==='profile'&&p){const nm=String(m.name||'').trim().slice(0,16);if(nm&&nm!==p.name.replace(/^🤖 /,'')){log(p.name+' теперь '+nm);p.name=(p.subbed?'🤖 ':'')+nm}}
   if(m.t==='hello'){const name=String(m.name||'Игрок').slice(0,16)||'Игрок';
     if(p){if(p.subbed){p.bot=false;p.subbed=false;log(name+' возвращается в игру — бот отдаёт место');}p.name=name;p.online=true;delete p.offAt}
     else{if(G.players.length>=MAXP)return{err:'В комнате уже '+MAXP+' игроков'};
@@ -480,7 +521,7 @@ let botT=null,botKey='';
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function addBot(){const used=G.players.map(p=>p.name);const nm='🤖 '+(BOT_NAMES.find(n=>!used.includes('🤖 '+n))||'Бот '+(G.players.length+1));
   if(G.players.length>=MAXP||G.players.filter(p=>p.bot).length>=5)return;
-  G.players.push({token:'bot-'+Math.random().toString(36).slice(2,9),name:nm,cards:[],chests:[],online:true,bot:true})}
+  const tk='bot-'+Math.random().toString(36).slice(2,9);G.players.push({token:tk,name:nm,cards:[],chests:[],online:true,bot:true});setAv(tk,{t:'e',e:AV_E[Math.floor(Math.random()*AV_E.length)],c:(G.players.length)%AV_C.length})}
 function botReact(p,list,chance){if(Math.random()<chance)setTimeout(()=>{if(G&&hp(p.token)){fx('react',{e:rnd(list),name:p.name});sync()}},700+Math.random()*900)}
 function botStep(){botKey='';if(!G||!G.started||hostOver()||G.st.mode!=='online')return;
   const q=G.q,d=G.st.deck,cur=G.players[G.turn];
@@ -502,9 +543,12 @@ function scheduleBot(){if(!G||!G.started)return;const q=G.q,cur=G.players[G.turn
   if(!need){clearTimeout(botT);botKey='';return}
   if(k===botKey)return;botKey=k;clearTimeout(botT);
   botT=setTimeout(botStep,q?(q.wait==='to'?1300+Math.random()*900:1500+Math.random()*1000):1800+Math.random()*1400)}
+function setAv(tok,a){G.avs=G.avs||{};if(JSON.stringify(G.avs[tok])===JSON.stringify(a))return;G.avs[tok]=a;avDirty=true}
+let avDirty=true;
+function sendAvs(force){if(!avDirty&&!force)return;avDirty=false;AVS=Object.assign({},G.avs||{});G.players.forEach(p=>{if(!p.bot&&p.token!==me.token)sendTo(p.token,{t:'avs',m:G.avs||{}})})}
 function hostOver(){return G.players.filter(p=>p.cards.length).length<2&&!(closed()&&G.pile.length)}
 function sync(){if(G.started){const k=G.turn+'|'+(G.q?G.q.step+G.q.wait:'')+'|'+G.started;if(k!==G.tkey){G.tkey=k;G.turnAt=Date.now();G.turnEnds=G.st.timer&&!hostOver()?Date.now()+G.st.timer*1000:0}}else G.tkey='';
-  store.set('sd-host',G);G.players.forEach(p=>{if(!p.bot)sendTo(p.token,{t:'state',v:viewFor(p.token)})});scheduleBot()}
+  sendAvs();store.set('sd-host',G);G.players.forEach(p=>{if(!p.bot)sendTo(p.token,{t:'state',v:viewFor(p.token)})});scheduleBot()}
 function act(m){if(isHost){const r=handle(me.token,m);sync();return r}if(hostConn&&hostConn.open)hostConn.send(m);else toast('Нет связи с комнатой…')}
 
 /* ---------- networking ---------- */
@@ -533,7 +577,7 @@ function startHost(code,restore){isHost=true;roomCode=code;G=restore||newGame(co
   if(!G.st.mode)G.st.mode='online';
   if(restore)G.players.forEach(p=>p.online=p.token===me.token);
   if(!hp(me.token))G.players.unshift({token:me.token,name:me.name,cards:[],chests:[],online:true});
-  hp(me.token).name=me.name;
+  hp(me.token).name=me.name;G.avs=G.avs||{};G.avs[me.token]=me.avatar;avDirty=true;
   store.set('sd-session',{code,host:true});
   if(G.q&&G.q.wait==='to')pose(G.q);
   hostStarting=false;openHostPeer();startWatch();wake();
@@ -559,7 +603,7 @@ function openHostPeer(){if(hostStarting||leaving)return;hostStarting=true;
       if(tok)seen.set(tok,Date.now());
       if(m.t==='pong')return;
       if(m.t==='hello'){tok=String(m.token||'').slice(0,40);if(!tok)return;seen.set(tok,Date.now());const old=conns.get(tok);if(old&&old!==conn)try{old.close()}catch(e){}conns.set(tok,conn);
-        const r=handle(tok,m);if(r&&r.err){conn.send({t:'err',msg:r.err});return}sync();return}
+        const r=handle(tok,m);if(r&&r.err){conn.send({t:'err',msg:r.err});return}avDirty=true;sync();return}
       if(tok){handle(tok,m);sync()}});
     conn.on('close',()=>{if(tok&&conns.get(tok)===conn){conns.delete(tok);const pl=hp(tok);if(pl){pl.online=false;sync()}}})});
   p.on('disconnected',()=>{if(!leaving)setNet('bad','Переподключаюсь…')});
@@ -584,13 +628,14 @@ function openClientPeer(){try{peer&&peer.destroy()}catch(e){}
 function connect(){if(leaving||!peer||peer.destroyed||!peer.open)return;
   if(hostConn)try{hostConn.close()}catch(e){}
   connAt=Date.now();const c=hostConn=peer.connect(PREFIX+roomCode,{reliable:true});
-  c.on('open',()=>{if(c!==hostConn)return;lastSeen=Date.now();notFound=0;setNet('on','В комнате');setPause(false);history.replaceState(null,'','?room='+roomCode);c.send({t:'hello',token:me.token,name:me.name})});
+  c.on('open',()=>{if(c!==hostConn)return;lastSeen=Date.now();notFound=0;setNet('on','В комнате');setPause(false);history.replaceState(null,'','?room='+roomCode);c.send({t:'hello',token:me.token,name:me.name,av:me.avatar})});
   c.on('data',m=>{if(c!==hostConn)return;lastSeen=Date.now();if(m&&m.t==='ping'){try{c.send({t:'pong'})}catch(e){}return}onMsg(m)});
   c.on('close',()=>{if(c===hostConn&&!leaving)setNet('bad','Связь потеряна, переподключаюсь…')})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();tick()}});
 window.addEventListener('online',()=>tick());
 
 function onMsg(m){if(!m||typeof m!=='object')return;
+  if(m.t==='avs'){const o={};for(const k in (m.m||{})){const a=avOk(m.m[k]);if(a)o[k]=a}AVS=o;if(V)render()}
   if(m.t==='state'){V=m.v;render()}
   if(m.t==='err'){leave(true);homeErr(m.msg)}
   if(m.t==='closed'){leave(true);homeErr('Создатель закрыл комнату. Игра окончена.')}
@@ -601,7 +646,7 @@ function vName(c){const d=V?V.st.deck:36,{r,s}=cardInfo(c,d);return ranksOf(d)[r
 
 function leave(silent){leaving=true;tgCloseGuard(false);tgColors();clearInterval(wd);clearInterval(hostClock);lastFx=null;roomCode='';setPause(false);hostStarting=false;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
   if(isHost)store.del('sd-host');store.del('sd-session');isHost=false;G=null;V=null;sel.clear();la=null;
-  ['ask','ans','giveSheet','menu','confirm'].forEach(x=>$(x).classList.add('hidden'));
+  ['ask','ans','giveSheet','menu','confirm','avSheet'].forEach(x=>$(x).classList.add('hidden'));
   history.replaceState(null,'',location.pathname);setNet('','');setTimeout(()=>leaving=false,50);show('home');initHome()}
 function homeErr(t){const e=$('homeErr');e.textContent=t;e.classList.remove('hidden')}
 
@@ -701,7 +746,7 @@ function processFx(){const list=V.fx||[],max=list.reduce((m,f)=>Math.max(m,f.id)
 /* ---------- results ---------- */
 function resultsHTML(){const P=V.players,rank=[...P].sort((a,b)=>b.ch-a.ch),top=rank.slice(0,3),maxc=Math.max(1,top[0]?top[0].ch:1);
   const order=[top[1],top[0],top[2]].filter(Boolean),medal=p=>p===top[0]?'🥇':p===top[1]?'🥈':'🥉';
-  const pod='<div class="podium">'+order.map(p=>`<div><span class="pm">${medal(p)}</span><b>${esc(p.name)}</b><i style="height:${30+70*p.ch/maxc}px">${p.ch}</i></div>`).join('')+'</div>';
+  const pod='<div class="podium">'+order.map(p=>`<div><span class="pm">${medal(p)}</span>${avHTML(p.token,p.name,44)}<b>${esc(p.name)}</b><i style="height:${30+70*p.ch/maxc}px">${p.ch}</i></div>`).join('')+'</div>';
   const best=(f,min)=>{const s=[...P].sort((a,b)=>f(b)-f(a))[0];return s&&f(s)>=min?s:null};
   const noms=[['🎯','Самый меткий',best(p=>p.s.tk,1),p=>'угадал(а) '+p.s.tk+' раз'],['🙈','Главный неудачник',best(p=>p.s.ms,1),p=>'промахов: '+p.s.ms],['🎁','Самый щедрый',best(p=>p.s.gv,1),p=>'отдал(а) карт: '+p.s.gv]]
     .filter(n=>n[2]).map(n=>`<div class="nom"><span>${n[0]}</span><div><small>${n[1]}</small><b>${esc(n[2].name)}</b><small>${n[3](n[2])}</small></div></div>`).join('');
@@ -719,7 +764,7 @@ function renderLobby(){
   $('lCode').textContent=V.code;$('lLink').textContent=roomLink().replace(/^https?:\/\//,'');
   $('lCount').textContent='Игроки: '+V.players.length+' из '+MAXP;
   $('lPlayers').innerHTML=V.players.map(p=>{const can=isHost&&p.token!==me.token,arm=kickArm===p.token;
-    return `<span class="${p.token===me.token?'me':''} ${p.online?'':'off'} ${arm?'arm':''}">${esc(p.name)}${p.token===V.hostToken?' 👑':''}${can?`<button class="kick" data-k="${esc(p.token)}" aria-label="Удалить ${esc(p.name)}">${arm?'Удалить?':'✕'}</button>`:''}</span>`}).join('');
+    return `<span class="${p.token===me.token?'me':''} ${p.online?'':'off'} ${arm?'arm':''}">${avHTML(p.token,p.name,26)}${esc(p.name)}${p.token===V.hostToken?' 👑':''}${can?`<button class="kick" data-k="${esc(p.token)}" aria-label="Удалить ${esc(p.name)}">${arm?'Удалить?':'✕'}</button>`:''}</span>`}).join('');
   $('lHint').classList.toggle('hidden',!isHost||V.players.length<2);
   $('botRow').classList.toggle('hidden',!isHost);
   if(isHost){const nb=V.players.filter(p=>p.bot).length,on=G.st.mode==='online';
@@ -762,7 +807,7 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
     qb.innerHTML=`<div><small>${who} · вопрос ${q.step} из 3</small><br><b>${esc(qText(q,d))}</b><br><small>${status}</small></div>`+((q.from===me.token||isHost)?'<button id="qCancel">Отменить</button>':'');
     const cb=$('qCancel');if(cb)cb.onclick=()=>act({t:'cancelq'})}
   else qb.classList.add('hidden');
-  $('players').innerHTML=V.players.map((p,i)=>`<div class="pl" data-tok="${esc(p.token)}"><div class="${i===V.turn?'now':''} ${p.online?'':'off'}"><b>${esc(p.name)}${p.token===me.token?' (ты)':''}</b><small>🂠 ${p.n} · сундучков ${p.ch}</small></div></div>`).join('');
+  $('players').innerHTML=V.players.map((p,i)=>`<div class="pl" data-tok="${esc(p.token)}"><div class="${i===V.turn?'now':''} ${p.online?'':'off'}"><b>${avHTML(p.token,p.name,24)}<span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${p.token===me.token?' (ты)':''}</span></b><small>🂠 ${p.n} · сундучков ${p.ch}</small></div></div>`).join('');
   $('myChests').innerHTML='<span class="mut" style="font-size:14px;margin-right:4px">Мои сундучки: '+V.chests.length+'</span>'+V.chests.map(r=>`<span class="chip">${R[r]}</span>`).join('');
   const cards=sortCards(V.cards,d);
   [...sel].forEach(c=>{if(!V.cards.includes(c))sel.delete(c)});
@@ -834,7 +879,7 @@ function renderFlash(){const f=V.flash,el=$('flash');
   const key=f.id+':'+f.ans;if(key===flashKey)return;flashKey=key;
   const manualMe=f.ans===null&&V.q&&V.q.to===me.token&&V.st.answers==='manual';
   if(manualMe){el.classList.add('hidden');return}
-  el.innerHTML=`<div><small>${esc(f.from)} → ${esc(f.to)} · вопрос ${f.step} из 3</small><div class="fq">${esc(f.text)}</div>`+
+  el.innerHTML=`<div>${f.ft?`<div class="fav">${avHTML(f.ft,f.from,36)}<span style="color:#6b5a78">→</span>${avHTML(f.tt,f.to,36)}</div>`:''}<small>${esc(f.from)} → ${esc(f.to)} · вопрос ${f.step} из 3</small><div class="fq">${esc(f.text)}</div>`+
     (f.ans===null?'<div class="fw">…</div>':`<div class="fa ${f.ans?'y':'n'}">${f.ans?'ДА!':'НЕТ'}</div>`+(f.extra?`<small>${esc(f.extra)}</small>`:''))+'</div>';
   el.classList.remove('hidden');clearTimeout(flashT);
   if(f.ans!==null){flashT=setTimeout(()=>el.classList.add('hidden'),2600);(f.ans?SFX.yes:SFX.no)()}else SFX.tick()}
@@ -847,6 +892,23 @@ $('ansBody').onclick=e=>{const t=e.target.closest('button');if(!t||t.dataset.a==
 $('ans').addEventListener('click',e=>{if(e.target===$('ans'))$('ans').classList.add('hidden')});
 
 /* ---------- UI events ---------- */
+let avPick=null;
+function renderAvBtn(){$('avBtn').innerHTML=avHTML(me.token,me.name||$('name').value,58)}
+function openProfile(){avPick=Object.assign({},me.avatar);$('pName').value=me.name||$('name').value||'';
+  $('avTg').classList.toggle('hidden',!TG_PHOTO);drawAvGrid();$('avSheet').classList.remove('hidden')}
+function drawAvGrid(){const sv=me.avatar;me.avatar=avOk(avPick)||sv;$('avPrev').innerHTML=avHTML(me.token,$('pName').value,84);me.avatar=sv;$('avGrid').innerHTML=AV_E.map((e,i)=>`<button type="button" data-i="${i}" style="background:${AV_C[i%AV_C.length]}" aria-pressed="${avPick&&avPick.t==='e'&&avPick.e===e}">${e}</button>`).join('')}
+$('avBtn').onclick=openProfile;$('mProf').onclick=()=>{$('menu').classList.add('hidden');openProfile()};
+$('avGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;avPick={t:'e',e:AV_E[i],c:i%AV_C.length};drawAvGrid()};
+$('avTg').onclick=()=>{avPick={t:'tg',u:TG_PHOTO};drawAvGrid();toast('Выбрано фото из Telegram')};
+$('avFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{const c=document.createElement('canvas'),S=96;c.width=c.height=S;const k=Math.min(img.width,img.height),x=(img.width-k)/2,y=(img.height-k)/2;
+    c.getContext('2d').drawImage(img,x,y,k,k,0,0,S,S);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>15000&&q>.3){q-=.15;d=c.toDataURL('image/jpeg',q)}
+    URL.revokeObjectURL(url);avPick={t:'img',d};drawAvGrid();toast('Фото загружено')};img.onerror=()=>toast('Не удалось открыть картинку');img.src=url;e.target.value=''};
+$('avSave').onclick=()=>{const n=$('pName').value.trim().slice(0,16);if(!n){toast('Напиши имя');return}const a=avOk(avPick);
+  me.name=n;if(a){me.avatar=a;me.avSet=true}store.set('sd-me',me);$('name').value=n;renderAvBtn();$('avSheet').classList.add('hidden');
+  if(roomCode){if(isHost){const p=hp(me.token);if(p){if(p.name!==n)log(p.name+' теперь '+n);p.name=n}setAv(me.token,me.avatar);sync()}else act({t:'profile',name:n,av:me.avatar})}};
+['avSheet'].forEach(id=>{const s=$(id);s.addEventListener('click',e=>{if(e.target===s||e.target.hasAttribute('data-close'))s.classList.add('hidden')})});
+$('name').addEventListener('input',renderAvBtn);
 function getName(){const n=$('name').value.trim();if(!n){homeErr('Сначала напиши своё имя');$('name').focus();return null}me.name=n.slice(0,16);store.set('sd-me',me);$('homeErr').classList.add('hidden');return me.name}
 $('create').onclick=()=>{if(getName())startHost(rndCode())};
 $('join').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(!getName())return;if(c.length<4){homeErr('Введи код комнаты');return}startClient(c)};
@@ -887,7 +949,7 @@ $('cNo').onclick=()=>$('confirm').classList.add('hidden');
 $('ask').addEventListener('click',e=>{if(e.target===$('ask')&&la){la=null;$('ask').classList.add('hidden')}});
 
 /* ---------- start ---------- */
-function initHome(){$('name').value=me.name||'';const q=urlRoom();if(q)$('joinCode').value=q;
+function initHome(){$('name').value=me.name||'';renderAvBtn();const q=urlRoom();if(q)$('joinCode').value=q;
   const cw=$('createWrap'),jr=$('joinRow');
   if(q){jr.after(cw);cw.prepend($('orTxt'));$('orTxt').textContent='или создать свою комнату';$('create').classList.remove('gold','big');$('join').classList.add('gold');$('join').textContent='Войти в комнату'}
   else{jr.before(cw);cw.append($('orTxt'));$('orTxt').textContent='или войти в комнату друга';$('create').classList.add('gold','big');$('join').classList.remove('gold');$('join').textContent='Войти'}

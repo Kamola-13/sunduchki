@@ -500,6 +500,7 @@ function avHTML(tok,name,px){const a=tok===me.token?me.avatar:AVS[tok];const sz=
   return `<span class="av" style="${sz};background:${c};color:#2a1439;font-size:${Math.round(px*.55)}px;font-weight:700">${esc(e)}</span>`}
 if(!me.avatar){me.avatar={t:'e',e:AV_E[Math.floor(Math.random()*AV_E.length)],c:Math.floor(Math.random()*AV_C.length)};store.set('sd-me',me)}
 /* ---------- Telegram Mini App ---------- */
+const TG_INLINE=false; // включить после настройки сервера бота (bot/worker.js)
 const TGW=window.Telegram&&window.Telegram.WebApp,TG=!!(TGW&&TGW.initData),TG_LINK='https://t.me/sunduchki_s21_bot/sunduchki';
 const tgv=v=>{try{return TGW.isVersionAtLeast(v)}catch(e){return false}};
 if(TG){try{TGW.ready();TGW.expand();if(tgv('7.7'))TGW.disableVerticalSwipes()}catch(e){}}
@@ -514,6 +515,7 @@ LANG=store.get('sd-lang')||((()=>{try{return TG&&String(TGW.initDataUnsafe.user.
 function roomLink(){return TG?TG_LINK+'?startapp='+roomCode:location.origin+location.pathname+'?room='+roomCode}
 function invite(){const link=roomLink(),txt='Заходи играть в Сундучки! Комната '+roomCode;
   const share='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt);
+  if(TG&&TG_INLINE&&tgv('6.7')){try{TGW.switchInlineQuery(roomCode,['users','groups','supergroups']);return}catch(e){}}
   if(TG){try{TGW.openTelegramLink(share);return}catch(e){}}copy(link)}
 function setNet(state,txt){$('net').className=state;$('netTxt').textContent=txt}
 function toast(t,g){const el=$('toast');el.textContent=t;el.className='toast'+(g?' g':'');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.add('hidden'),3500)}

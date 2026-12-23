@@ -159,6 +159,9 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
 .card.hl{box-shadow:0 0 0 4px var(--ok),0 4px 0 rgba(0,0,0,.25)}
 .qban{background:#fff;color:var(--cink);border-radius:16px;padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .qban b{font-size:18px}.qban button{background:var(--bg3);color:#fff;min-height:40px;padding:6px 12px}
+.halert{background:#fff3d6;color:#2a1439;border-radius:16px;padding:10px 14px;margin-bottom:10px;display:grid;gap:8px}
+.halert div{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.halert button{background:#2a1439;color:#fff;min-height:40px;padding:6px 12px}
 .open{background:var(--bg2);border-radius:16px;padding:10px 14px;margin:4px 0 10px}
 .open h4{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--mut)}
 .open .pile{position:relative;min-height:62px;padding-left:76px;display:flex;align-items:center;font-size:14px;color:var(--mut)}
@@ -175,6 +178,7 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <div class="over hidden" id="over"></div>
   <div class="turn" id="turn"></div>
   <div class="qban hidden" id="qban"></div>
+  <div class="halert hidden" id="hAlert"></div>
   <div class="players" id="players"></div>
   <div class="chests" id="myChests"></div>
   <div class="hand" id="hand"></div>
@@ -215,6 +219,12 @@ details ol{margin:0 0 14px;padding-left:20px;color:var(--mut)}details li{margin-
   <button data-close>Отмена</button>
 </div></div>
 
+<div class="sheet hidden" id="confirm"><div>
+  <h3>Закрыть комнату?</h3>
+  <p>Игра хранится на твоём телефоне. Если выйдешь, она закончится для всех игроков.</p>
+  <button class="red" id="cYes">Да, закрыть комнату</button>
+  <button id="cNo">Остаться</button>
+</div></div>
 <div class="sheet hidden" id="menu"><div>
   <h3>Меню</h3>
   <p id="menuInfo"></p>
@@ -406,7 +416,7 @@ function resolve(q){clearTimeout(qTimer);const p=hp(q.to),from=hp(q.from),truth=
 function handle(token,m){
   let p=hp(token);
   if(m.t==='hello'){const name=String(m.name||'Игрок').slice(0,16)||'Игрок';
-    if(p){p.name=name;p.online=true}
+    if(p){if(p.subbed){p.bot=false;p.subbed=false;log(name+' возвращается в игру — бот отдаёт место');}p.name=name;p.online=true;delete p.offAt}
     else{if(G.players.length>=MAXP)return{err:'В комнате уже '+MAXP+' игроков'};
       p={token,name,cards:[],chests:[],online:true};G.players.push(p);
       if(G.started){for(let k=0;k<(G.st.hand||4)&&G.pile.length;k++)p.cards.push(G.pile.pop());checkChests(p);log(name+' присоединяется к игре')}}
@@ -436,17 +446,18 @@ function handle(token,m){
   if(m.t==='settings'&&!G.started){Object.assign(G.st,m.st)}
   if(m.t==='start'){if(G.players.length)deal()}
   if(m.t==='addbot'&&!G.started){addBot()}
+  if(m.t==='sub'&&G.started&&G.st.mode==='online'){const k=hp(m.who);if(k&&!k.bot&&!k.online&&k.token!==me.token){k.bot=true;k.subbed=true;k.name='🤖 '+k.name.replace(/^🤖 /,'');log(k.name+': бот играет вместо отключившегося игрока')}}
   if(m.t==='kick'&&m.who!==me.token){const k=hp(m.who);if(!k)return;
     if(G.q&&(G.q.from===k.token||G.q.to===k.token)){clearTimeout(qTimer);G.q=null;G.flash=null}
     const cur=G.players[G.turn];G.players=G.players.filter(q=>q.token!==k.token);
-    if(G.started){G.pile.push(...k.cards);const i=G.players.indexOf(cur);G.turn=i>=0?i:Math.min(G.turn,G.players.length-1);if(i<0)advance(true);log(k.name+' удалён(а) из игры')}
+    if(G.started){G.pile.push(...k.cards);shuffle(G.pile);const i=G.players.indexOf(cur);G.turn=i>=0?i:Math.min(G.turn,G.players.length-1);if(i<0)advance(true);log(k.name+' удалён(а) из игры')}
     const c=conns.get(k.token);if(c){try{c.send({t:'err',msg:'Создатель комнаты удалил тебя из игры.'})}catch(e){}conns.delete(k.token);setTimeout(()=>{try{c.close()}catch(e){}},500)}}
   if(m.t==='lobby'){G.started=false;G.q=null;G.players.forEach(q=>{q.cards=[];q.chests=[]});G.pile=[];G.log=[]}
 }
 function viewFor(token){const i=G.players.findIndex(p=>p.token===token),p=G.players[i];
   return{code:G.code,st:G.st,nd:G.nd,per:G.per,started:G.started,turn:G.turn,open:closed()?[]:G.pile,pileN:G.pile.length,closed:closed(),log:G.log.slice(0,8),meIdx:i,q:G.q,flash:G.flash||null,fx:G.fx||[],tl:G.started&&G.turnEnds?Math.max(0,G.turnEnds-Date.now()):0,
     hostToken:me.token,
-    players:G.players.map(q=>({bot:!!q.bot,token:q.token,name:q.name,n:q.cards.length,ch:q.chests.length,s:q.stat||{tk:0,ms:0,gv:0},online:q.token===me.token||q.online})),
+    players:G.players.map(q=>({bot:!!q.bot,sub:!!q.subbed,off:q.offAt?Date.now()-q.offAt:0,token:q.token,name:q.name,n:q.cards.length,ch:q.chests.length,s:q.stat||{tk:0,ms:0,gv:0},online:q.token===me.token||q.online})),
     cards:p?p.cards:[],chests:p?p.chests:[]}}
 function sendTo(token,msg){if(token===me.token){onMsg(msg);return}const c=conns.get(token);if(c&&c.open)try{c.send(msg)}catch(e){}}
 /* ---------- bots (easy) ---------- */
@@ -478,7 +489,7 @@ function scheduleBot(){if(!G||!G.started)return;const q=G.q,cur=G.players[G.turn
   if(k===botKey)return;botKey=k;clearTimeout(botT);
   botT=setTimeout(botStep,q?(q.wait==='to'?1300+Math.random()*900:1500+Math.random()*1000):1800+Math.random()*1400)}
 function hostOver(){return G.players.filter(p=>p.cards.length).length<2&&!(closed()&&G.pile.length)}
-function sync(){if(G.started){const k=G.turn+'|'+(G.q?G.q.step+G.q.wait:'')+'|'+G.started;if(k!==G.tkey){G.tkey=k;G.turnEnds=G.st.timer&&!hostOver()?Date.now()+G.st.timer*1000:0}}else G.tkey='';
+function sync(){if(G.started){const k=G.turn+'|'+(G.q?G.q.step+G.q.wait:'')+'|'+G.started;if(k!==G.tkey){G.tkey=k;G.turnAt=Date.now();G.turnEnds=G.st.timer&&!hostOver()?Date.now()+G.st.timer*1000:0}}else G.tkey='';
   store.set('sd-host',G);G.players.forEach(p=>{if(!p.bot)sendTo(p.token,{t:'state',v:viewFor(p.token)})});scheduleBot()}
 function act(m){if(isHost){const r=handle(me.token,m);sync();return r}if(hostConn&&hostConn.open)hostConn.send(m);else toast('Нет связи с комнатой…')}
 
@@ -493,7 +504,7 @@ function tick(){if(leaving||!roomCode)return;
     if(peer.disconnected){setNet('bad','Переподключаюсь…');try{peer.reconnect()}catch(e){}}
     const now=Date.now();let ch=false;
     conns.forEach(c=>{try{if(c.open)c.send({t:'ping'})}catch(e){}});
-    G.players.forEach(p=>{if(p.token===me.token||p.bot)return;const on=conns.has(p.token)&&now-(seen.get(p.token)||0)<9000;if(p.online!==on){p.online=on;ch=true}});
+    G.players.forEach(p=>{if(p.token===me.token||p.bot)return;const on=conns.has(p.token)&&now-(seen.get(p.token)||0)<9000;if(p.online!==on){p.online=on;ch=true}if(!on&&!p.offAt){p.offAt=now;ch=true}if(on&&p.offAt){delete p.offAt;ch=true}});
     if(ch)sync();
   }else{
     const ok=hostConn&&hostConn.open&&Date.now()-lastSeen<7000;
@@ -512,8 +523,15 @@ function startHost(code,restore){isHost=true;roomCode=code;G=restore||newGame(co
   store.set('sd-session',{code,host:true});
   if(G.q&&G.q.wait==='to')pose(G.q);
   hostStarting=false;openHostPeer();startWatch();wake();
-  clearInterval(hostClock);hostClock=setInterval(()=>{if(!G||!G.started||!G.st.timer||!G.turnEnds||hostOver())return;
-    if(Date.now()<G.turnEnds||(G.q&&G.q.wait==='to'))return;
+  clearInterval(hostClock);hostClock=setInterval(()=>{if(!G||!G.started||hostOver())return;
+    const cur=G.players[G.turn],now=Date.now(),q=G.q;
+    const stuck=q&&q.wait==='from'?hp(q.from):(!q?cur:null);
+    if(stuck&&!stuck.bot&&stuck.token!==me.token&&!stuck.online&&now-Math.max(stuck.offAt||now,G.turnAt||0)>15000){
+      const nm=stuck.name;clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;advance();G.tkey='';
+      log('📵 '+nm+' не в сети — ход переходит к '+G.players[G.turn].name);fx('timeout',{name:nm,off:1});sync();return}
+    if(now-(G.lastAlertR||0)>20000&&G.players.some(p=>p.offAt&&now-p.offAt>120000&&!p.bot)){G.lastAlertR=now;render()}
+    if(!G.st.timer||!G.turnEnds)return;
+    if(now<G.turnEnds||(q&&q.wait==='to'))return;
     const nm=G.players[G.turn].name;clearTimeout(qTimer);G.q=null;G.flash=null;G.streak=null;advance();G.tkey='';
     log('⏰ '+nm+' не успел(а). Ход переходит к '+G.players[G.turn].name);fx('timeout',{name:nm});sync()},1000);
   render()}
@@ -561,6 +579,7 @@ window.addEventListener('online',()=>tick());
 function onMsg(m){if(!m||typeof m!=='object')return;
   if(m.t==='state'){V=m.v;render()}
   if(m.t==='err'){leave(true);homeErr(m.msg)}
+  if(m.t==='closed'){leave(true);homeErr('Создатель закрыл комнату. Игра окончена.')}
   if(m.t==='warn'){toast(m.msg)}
   if(m.t==='drew'){setTimeout(()=>toast('Из колоды: '+vName(m.card),true),900)}
   if(m.t==='got'){toast(m.from+' отдаёт тебе: '+m.cards.map(c=>vName(c)).join(' '),true)}}
@@ -568,7 +587,7 @@ function vName(c){const d=V?V.st.deck:36,{r,s}=cardInfo(c,d);return ranksOf(d)[r
 
 function leave(silent){leaving=true;clearInterval(wd);clearInterval(hostClock);lastFx=null;roomCode='';setPause(false);hostStarting=false;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;conns.clear();
   if(isHost)store.del('sd-host');store.del('sd-session');isHost=false;G=null;V=null;sel.clear();la=null;
-  ['ask','ans','giveSheet','menu'].forEach(x=>$(x).classList.add('hidden'));
+  ['ask','ans','giveSheet','menu','confirm'].forEach(x=>$(x).classList.add('hidden'));
   history.replaceState(null,'',location.pathname);setNet('','');setTimeout(()=>leaving=false,50);show('home');initHome()}
 function homeErr(t){const e=$('homeErr');e.textContent=t;e.classList.remove('hidden')}
 
@@ -662,7 +681,7 @@ function processFx(){const list=V.fx||[],max=list.reduce((m,f)=>Math.max(m,f.id)
     if(f.type==='chest')setTimeout(()=>showChest(f),V.st.mode==='online'?1100:200);
     if(f.type==='react')floatReact(f);
     if(f.type==='streak')setTimeout(()=>{banner('🔥 '+f.name+' в ударе! '+f.n+' подряд','fire');SFX.fire()},1300);
-    if(f.type==='timeout'){banner('⏰ '+f.name+': время вышло');SFX.no()}});
+    if(f.type==='timeout'){banner(f.off?'📵 '+f.name+' не в сети, ход дальше':'⏰ '+f.name+': время вышло');SFX.no()}});
   lastFx=max}
 
 /* ---------- results ---------- */
@@ -756,6 +775,9 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   document.querySelectorAll('.hostonly').forEach(b=>b.classList.toggle('hidden',!isHost));
   $('reacts').innerHTML=['😂','😱','👏','🤔','🔥','😭'].map(e=>`<button data-e="${e}" aria-label="Реакция ${e}">${e}</button>`).join('');
   $('muteBtn').textContent=muted?'🔇':'🔊';
+  const ha=$('hAlert'),gone=isHost&&online&&!over?V.players.filter(p=>!p.bot&&p.token!==me.token&&p.off>120000):[];
+  ha.classList.toggle('hidden',!gone.length);
+  if(gone.length)ha.innerHTML=gone.map(p=>`<div><span><b>${esc(p.name)}</b> не в сети ${Math.floor(p.off/60000)} мин.</span><button data-sub="${esc(p.token)}">Заменить ботом</button></div>`).join('');
   renderAsk();renderAns();renderFlash();processFx()}
 
 /* asker sheet: choose player → rank; then count; then suits */
@@ -818,9 +840,10 @@ $('joinCode').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
 $('copyLink').onclick=()=>copy(roomLink());$('mCopy').onclick=()=>copy(roomLink());
 $('startBtn').onclick=()=>act({t:'start'});
 $('addBot').onclick=()=>act({t:'addbot'});
+$('hAlert').onclick=e=>{const b=e.target.closest('button');if(b)act({t:'sub',who:b.dataset.sub})};
 $('lPlayers').onclick=e=>{const b=e.target.closest('.kick');if(!b)return;const t=b.dataset.k;clearTimeout(kickT);
   if(kickArm===t){kickArm=null;act({t:'kick',who:t})}else{kickArm=t;kickT=setTimeout(()=>{kickArm=null;renderLobby()},3000);renderLobby()}};
-$('leave1').onclick=()=>leave();
+$('leave1').onclick=()=>askLeave();
 $('hand').onclick=e=>{const b=e.target.closest('.card');if(!b)return;
   if(flipped){flipped=false;renderGame();return}
   if(V.st.mode==='online')return;
@@ -842,7 +865,10 @@ $('menuBtn').onclick=()=>{$('mBack').textContent='Рубашка карт: '+({c
 $('mPass').onclick=()=>{act({t:'pass'});$('menu').classList.add('hidden')};
 $('mRedeal').onclick=()=>{act({t:'start'});$('menu').classList.add('hidden')};
 $('mLobby').onclick=()=>{act({t:'lobby'});$('menu').classList.add('hidden')};
-$('mLeave').onclick=()=>{$('menu').classList.add('hidden');leave()};
+$('mLeave').onclick=()=>{$('menu').classList.add('hidden');askLeave()};
+function askLeave(){if(!isHost){leave();return}const others=G.players.filter(p=>p.token!==me.token&&!p.bot).length;if(!others){leave();return}$('confirm').classList.remove('hidden')}
+$('cYes').onclick=()=>{$('confirm').classList.add('hidden');conns.forEach(c=>{try{c.send({t:'closed'})}catch(e){}});setTimeout(()=>leave(),300)};
+$('cNo').onclick=()=>$('confirm').classList.add('hidden');
 ['giveSheet','menu'].forEach(id=>{const s=$(id);s.addEventListener('click',e=>{if(e.target===s||e.target.hasAttribute('data-close'))s.classList.add('hidden')})});
 $('ask').addEventListener('click',e=>{if(e.target===$('ask')&&la){la=null;$('ask').classList.add('hidden')}});
 

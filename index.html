@@ -118,7 +118,9 @@ body.ingame #netTxt{display:none}
 .hand .stk .card{transform:none}
 .hand .stk .card.sel{transform:translateY(-16px)}
 .hand .stk.near .card{box-shadow:0 0 0 2px var(--gold),0 0 14px 2px rgba(242,180,58,.65)}
-.stk .cnt{position:absolute;top:-10px;right:-8px;z-index:40;background:#2a1439;color:#fff;border:2px solid #fff;border-radius:12px;padding:0 7px;font-weight:800;font-size:13px;line-height:20px}
+.stk .cnt{position:absolute;top:-11px;left:-8px;z-index:40;background:#2a1439;color:#fff;border:2px solid #fff;border-radius:12px;padding:0 7px;font-weight:800;font-size:13px;line-height:20px}
+.hand .stk.peek{z-index:300!important;transform:rotate(0) translateY(-10px) scale(1.08)}
+.hand .stk.peek .card{transition:left .2s}
 .stk.near .cnt{background:var(--gold);color:#2a1439}
 .openline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 #open{padding:8px 12px}
@@ -303,6 +305,11 @@ body.ingame #netTxt{display:none}
 .pickg button{background:#fff;color:var(--cink);font-size:22px;min-height:56px}
 .pickg button.r{color:var(--red)}
 .pickg button[aria-pressed=true]{background:var(--gold)}
+.pickg button.own{background:#fff3d6;box-shadow:inset 0 0 0 2px var(--gold)}
+.pickg button small span{font-size:13px;margin:0 1px;color:var(--sc)}
+p.have{margin:4px 0 6px;color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.sheet.peek{background:transparent;pointer-events:none}
+.sheet.peek>div{pointer-events:auto;max-height:none;padding:10px 16px 14px;box-shadow:0 -8px 24px rgba(0,0,0,.35)}
 .pickg button small{display:block;font-size:11px;font-weight:500;color:var(--cink);white-space:nowrap}
 #askBody .pickg{grid-template-columns:repeat(4,minmax(0,1fr))}
 .qtext{font-size:26px;font-weight:800;line-height:1.15;margin:4px 0 6px}
@@ -538,7 +545,7 @@ let qTimer=null,hostClock=null;
 function pose(q){clearTimeout(qTimer);G.fid=(G.fid||0)+1;
   G.flash={id:G.fid,ft:q.from,tt:q.to,qd:{step:q.step,rank:q.rank,count:q.count,suits:q.suits},from:hp(q.from).name,to:hp(q.to).name,step:q.step,text:qText(q,G.st.deck),ans:null,extra:''};
   const auto=G.st.answers!=='manual';
-  qTimer=setTimeout(()=>{if(G&&G.q===q&&q.wait==='to'){resolve(q);sync()}},auto?1400:30000)}
+  qTimer=setTimeout(()=>{if(G&&G.q===q&&q.wait==='to'){resolve(q);sync()}},auto?800:30000)}
 function resolve(q){clearTimeout(qTimer);const p=hp(q.to),from=hp(q.from),truth=truthOf(q);
   if(from&&from.bot&&(!truth||q.step===3))botReact(from,truth?['😂','🔥','👏']:['😭','🤔','😱'],truth?.5:.3);
   if(G.flash)G.flash.ans=truth;
@@ -591,7 +598,7 @@ function handle(token,m){
   if(token!==me.token)return;
   if(m.t==='settings'&&!G.started){Object.assign(G.st,m.st)}
   if(m.t==='ansmode'){G.st.answers=G.st.answers==='manual'?'auto':'manual';log(G.st.answers==='auto'?'Создатель включил автоответы':'Теперь игроки отвечают сами');
-    if(G.q&&G.q.wait==='to'){clearTimeout(qTimer);const q=G.q;qTimer=setTimeout(()=>{if(G&&G.q===q&&q.wait==='to'){resolve(q);sync()}},G.st.answers==='auto'?1400:30000)}}
+    if(G.q&&G.q.wait==='to'){clearTimeout(qTimer);const q=G.q;qTimer=setTimeout(()=>{if(G&&G.q===q&&q.wait==='to'){resolve(q);sync()}},G.st.answers==='auto'?800:30000)}}
   if(m.t==='start'){if(G.players.length)deal()}
   if(m.t==='addbot'&&!G.started){addBot()}
   if(m.t==='sub'&&G.started&&G.st.mode==='online'){const k=hp(m.who);if(k&&!k.online&&k.token!==me.token)subBot(k,'бот играет вместо отключившегося игрока')}
@@ -634,7 +641,7 @@ function scheduleBot(){if(!G||!G.started)return;const q=G.q,cur=G.players[G.turn
   const k=G.turn+'|'+(q?q.step+q.wait+q.from:'none')+'|'+G.fid;
   if(!need){clearTimeout(botT);botKey='';return}
   if(k===botKey)return;botKey=k;clearTimeout(botT);
-  botT=setTimeout(botStep,q?(q.wait==='to'?1300+Math.random()*900:1500+Math.random()*1000):1800+Math.random()*1400)}
+  botT=setTimeout(botStep,q?(q.wait==='to'?500+Math.random()*500:1100+Math.random()*800):1400+Math.random()*1000)}
 function setAv(tok,a){G.avs=G.avs||{};if(JSON.stringify(G.avs[tok])===JSON.stringify(a))return;G.avs[tok]=a;avDirty=true}
 let avDirty=true;
 function sendAvs(force){if(!avDirty&&!force)return;avDirty=false;AVS=Object.assign({},G.avs||{});G.players.forEach(p=>{if(!p.bot&&p.token!==me.token)sendTo(p.token,{t:'avs',m:G.avs||{}})})}
@@ -802,6 +809,11 @@ const SFX={yes:()=>{tone(660,0,.12,'triangle');tone(990,.11,.2,'triangle')},no:(
 function buzz(p){try{if(TG&&tgv('6.1')){TGW.HapticFeedback.notificationOccurred(p.length>3?'success':'warning');return}navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 
 /* ---------- fan layout ---------- */
+let peekT=null;
+function peekStack(st){clearTimeout(peekT);document.querySelectorAll('.hand .stk.peek').forEach(x=>x.classList.remove('peek'));layoutHand();
+  const cs=[...st.querySelectorAll('.card')],cw=cs[0].offsetWidth;st.classList.add('peek');cs.forEach((c,k)=>c.style.left=(k*cw*.62)+'px');st.style.width=(cw+(cs.length-1)*cw*.62)+'px';
+  const r=st.getBoundingClientRect(),hw=$('hand').getBoundingClientRect();if(r.right>hw.right-4)st.style.left=(parseFloat(st.style.left)-(r.right-hw.right+8))+'px';
+  peekT=setTimeout(()=>{st.classList.remove('peek');layoutHand()},2600)}
 function layoutHand(){const h=$('hand'),ss=[...h.querySelectorAll('.stk')];if(!ss.length){h.style.height='';return}if(h.clientWidth<100){requestAnimationFrame(layoutHand);return}
   const W=h.clientWidth-24,ks=ss.map(s=>+s.dataset.k||1),S=ks.reduce((a,k)=>a+1+.3*(k-1),0),maxR=ss.length<=6?1:ss.length<=11?2:3;
   let cw=Math.max(50,Math.min(90,W/4.3,W*1.4*maxR/S)),ws,rows;
@@ -953,6 +965,9 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
 
 /* asker sheet: choose player → rank; then count; then suits */
 function myRankCount(r,s){return V.cards.filter(c=>{const x=cardInfo(c,V.st.deck);return x.r===r&&(s===undefined||x.s===s)}).length}
+function mineOf(r){return sortCards(V.cards.filter(c=>cardInfo(c,V.st.deck).r===r),V.st.deck)}
+function haveLine(r){const m=mineOf(r);return m.length?`<p class="have">У тебя: ${m.map(c=>mini(c,V.st.deck)).join(' ')}</p>`:'<p class="have">У тебя таких нет</p>'}
+let askPeek=false;
 function renderAsk(){const sh=$('ask'),b=$('askBody'),q=V.q,d=V.st.deck,R=ranksOf(d),W=wordsOf(d);
   let html='';
   const key=q?q.step+q.wait+q.from:'';
@@ -960,20 +975,24 @@ function renderAsk(){const sh=$('ask'),b=$('askBody'),q=V.q,d=V.st.deck,R=ranksO
   if(q&&q.from===me.token&&q.wait==='from'){
     const w=W[q.rank];
     if(q.step===1){const max=Math.min(12,4*V.nd-myRankCount(q.rank));
-      html=`<h3>${esc(nameOf(q.to))}: «да»! Вопрос 2 из 3</h3><p>Сколько у него ${w}?</p><div class="pickg">`+[...Array(max).keys()].map(i=>`<button data-n="${i+1}" aria-pressed="${pickCount===i+1}">${i+1}</button>`).join('')+'</div>'+
+      html=`<h3>${esc(nameOf(q.to))}: «да»! Вопрос 2 из 3</h3><p>Сколько у него ${w}?</p>${haveLine(q.rank)}<div class="pickg">`+[...Array(max).keys()].map(i=>`<button data-n="${i+1}" aria-pressed="${pickCount===i+1}">${i+1}</button>`).join('')+'</div>'+
         `<button class="gold big" id="askGo" ${pickCount?'':'disabled'}>Спросить</button><button id="qCancel2">Отменить вопрос</button>`}
     else{const tot=pickSuits.reduce((a,b)=>a+b,0);
-      html=`<h3>Снова «да»! Вопрос 3 из 3</h3><p>Выбери масти: ровно ${q.count} шт.</p><div class="pickg">`+SUITS.map((s,i)=>{const lim=V.nd-myRankCount(q.rank,i);
+      html=`<h3>Снова «да»! Вопрос 3 из 3</h3><p>Выбери масти: ровно ${q.count} шт.</p>${haveLine(q.rank)}<div class="pickg">`+SUITS.map((s,i)=>{const lim=V.nd-myRankCount(q.rank,i);
         return `<button class="s${i}" data-s="${i}" aria-pressed="${pickSuits[i]>0}" ${lim<=0?'disabled':''}>${s}${V.nd>1?`<small>×${pickSuits[i]}</small>`:''}</button>`}).join('')+'</div>'+
         (V.nd>1?'<button id="sReset">Сбросить выбор</button>':'')+
         `<button class="gold big" id="askGo" ${tot===q.count?'':'disabled'}>Спросить (${tot}/${q.count})</button><button id="qCancel2">Отменить вопрос</button>`}
   } else if(la&&!q&&V.meIdx===V.turn){
     if(la.step==='who'){html='<h3>Кого спросить?</h3><div style="display:grid;gap:8px">'+V.players.filter(p=>p.token!==me.token&&p.n>0).map(p=>`<button class="opt" data-t="${esc(p.token)}">${esc(p.name)}<small>${p.n} карт</small></button>`).join('')+'</div><button data-x>Отмена</button>'}
     else{const ranks=R.map((_,i)=>i);
-      html=`<h3>Вопрос 1 из 3 для ${esc(nameOf(la.to))}</h3><p>Какое достоинство спросить?</p><div class="pickg">`+ranks.map(r=>`<button data-r="${r}">${R[r]}<small>${W[r]}</small></button>`).join('')+'</div><button data-x>Назад</button>'}
+      html=`<h3>Вопрос 1 из 3 для ${esc(nameOf(la.to))}</h3><p>Какое достоинство спросить?</p><div class="pickg">`+ranks.map(r=>{const m=mineOf(r);return `<button data-r="${r}" class="${m.length?'own':''}">${R[r]}<small>${m.length?m.map(c=>`<span class="s${cardInfo(c,d).s}">${SUITS[cardInfo(c,d).s]}</span>`).join(''):W[r]}</small></button>`}).join('')+'</div><p class="have">Золотым — достоинства, которые есть у тебя, под ними твои масти.</p><button data-x>Назад</button>'}
   } else la=null;
-  sh.classList.toggle('hidden',!html);if(html)b.innerHTML=html}
+  if(html&&askPeek)html='<button class="gold" id="askBack">Вернуться к вопросу ▴</button>';
+  else if(html)html+='<button id="askPeekB">👀 Посмотреть руку</button>';
+  sh.classList.toggle('peek',!!html&&askPeek);
+  sh.classList.toggle('hidden',!html);if(html)b.innerHTML=html;if(!html)askPeek=false}
 $('askBody').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const q=V.q;
+  if(t.id==='askPeekB'){askPeek=true;renderAsk();return}if(t.id==='askBack'){askPeek=false;renderAsk();return}
   if(t.hasAttribute('data-x')){la=la&&la.step==='rank'?{step:'who'}:null;renderAsk();return}
   if(t.dataset.t){la={step:'rank',to:t.dataset.t};renderAsk();return}
   if(t.dataset.r!==undefined){act({t:'ask',to:la.to,rank:+t.dataset.r});la=null;$('ask').classList.add('hidden');return}
@@ -994,7 +1013,7 @@ function renderFlash(){const f=V.flash,el=$('flash');
   el.innerHTML=`<div>${f.ft?`<div class="fav">${avHTML(f.ft,f.from,36)}<span style="color:#6b5a78">→</span>${avHTML(f.tt,f.to,36)}</div>`:''}<small>${esc(f.from)} → ${esc(f.to)} · ${LANG==='uz'?f.step+'/3-savol':'вопрос '+f.step+' из 3'}</small><div class="fq">${esc(f.qd?qTextL(f.qd,V.st.deck):f.text)}</div>`+
     (f.ans===null?'<div class="fw">…</div>':`<div class="fa ${f.ans?'y':'n'}">${f.ans?(LANG==='uz'?'HA!':'ДА!'):(LANG==='uz'?'YO‘Q':'НЕТ')}</div>`+(f.cm&&COMMENTS[f.cm[0]]?`<div class="fcm">${esc(L(COMMENTS[f.cm[0]][f.cm[1]]))}</div>`:'')+((f.xn||f.xt)&&LANG==='uz'?`<small>${esc((f.xd?f.xd+' kolodadan karta oladi. ':'')+(f.xn?'Navbat: '+f.xn:'')+(f.xt?f.xt+' oladi: '+(f.xc||[]).map(vName).join(' '):''))}</small>`:f.extra?`<small>${esc(f.extra)}</small>`:''))+'</div>';
   el.classList.remove('hidden');clearTimeout(flashT);
-  if(f.ans!==null){flashT=setTimeout(()=>el.classList.add('hidden'),2600);(f.ans?SFX.yes:SFX.no)()}else SFX.tick()}
+  if(f.ans!==null){flashT=setTimeout(()=>el.classList.add('hidden'),f.ans&&f.step<3?1100:2100);(f.ans?SFX.yes:SFX.no)()}else SFX.tick()}
 
 /* answerer modal */
 function renderAns(){const q=V.q,sh=$('ans');
@@ -1038,7 +1057,7 @@ $('lPlayers').onclick=e=>{const b=e.target.closest('.kick');if(!b)return;const t
 $('leave1').onclick=()=>askLeave();
 $('hand').onclick=e=>{const b=e.target.closest('.card');if(!b)return;
   if(flipped){flipped=false;renderGame();return}
-  if(V.st.mode==='online')return;
+  if(V.st.mode==='online'){const st=b.closest('.stk');if(st&&+st.dataset.k>1)peekStack(st);return}
   const c=+b.dataset.c;sel.has(c)?sel.delete(c):sel.add(c);b.classList.toggle('sel');
   $('give').disabled=!sel.size;$('give').textContent=sel.size?'Отдать ('+sel.size+')':'Отдать'};
 $('give').onclick=()=>{if(!sel.size)return;$('giveTitle').textContent='Кому отдать '+[...sel].map(vName).join(' ')+'?';

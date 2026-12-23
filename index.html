@@ -323,6 +323,9 @@ p.have{margin:4px 0 6px;color:var(--mut);font-size:14px;display:flex;flex-wrap:w
 .hostnote{font-size:13px;color:var(--mut);text-align:center;margin:10px 0 0}
 </style>
 <style>
+.flash .fmin{pointer-events:auto;background:#efe8f5;color:#2a1439;min-height:38px;padding:4px 14px;margin-top:8px;font-size:15px}
+.turn #fMax{background:rgba(0,0,0,.25);color:inherit;min-height:36px;width:36px;padding:0;flex:none;margin-left:6px}
+.say.ban.yes{border-left:6px solid #1d9a5c}.say.ban.no{border-left:6px solid var(--red)}
 .flash{position:fixed;inset:0;z-index:33;display:grid;place-items:center;padding:20px;pointer-events:none;background:rgba(10,4,16,.45)}
 .flash>div{background:#fff;color:var(--cink);border-radius:24px;padding:22px 20px;text-align:center;width:min(100%,420px);box-shadow:0 20px 50px rgba(0,0,0,.5);animation:pop .3s}
 .flash small{display:block;color:#6b5a78;font-size:14px}
@@ -920,9 +923,9 @@ function renderGame(){const d=V.st.deck,R=ranksOf(d),cur=V.players[V.turn],mine=
   if(over){const k=JSON.stringify(V.players.map(p=>[p.name,p.ch,p.s]));if($('over').dataset.k!==k){$('over').dataset.k=k;$('over').innerHTML=resultsHTML();const ab=$('againBtn');if(ab)ab.onclick=()=>act({t:'start'})}}else $('over').dataset.k='';
   $('turn').className='turn'+(mine?' mine':'')+(over?' hidden':'');
   const canCancel=q&&(q.from===me.token||isHost);
-  $('turn').innerHTML=!cur?'':q?`<span class="tq">${avHTML(q.from,nameOf(q.from),26)}<span><b>${esc(nameOf(q.from))}</b> спрашивает <b>${esc(nameOf(q.to))}</b><small>${q.wait==='to'?'ждём ответа':'ответ «да» — вопрос '+(q.step+1)+' из 3'}</small></span></span>`+(canCancel?'<button id="qCancel" aria-label="Отменить вопрос">✕</button>':'')
+  $('turn').innerHTML=!cur?'':q?`<span class="tq">${avHTML(q.from,nameOf(q.from),26)}<span><b>${esc(nameOf(q.from))}</b> спрашивает <b>${esc(nameOf(q.to))}</b><small>${q.wait==='to'?'«'+esc(qTextL(q,d))+'» · ждём ответа':'ответ «да» — вопрос '+(q.step+1)+' из 3'}</small></span></span>`+(canCancel?'<button id="qCancel" aria-label="Отменить вопрос">✕</button>':'')+(flashMin&&q.from!==me.token&&q.to!==me.token?'<button id="fMax" aria-label="Показывать вопросы крупно">⤢</button>':'')
     :(mine?`<span><b>Твой ход</b>${online?'<small>нажми на игрока, чтобы спросить</small>':''}</span>`:`<span class="tq">${avHTML(cur.token,cur.name,26)}<span>Ходит <b>${esc(cur.name)}</b></span></span>`)+'<i class="tbar" id="tbar"></i>';
-  {const cb=$('qCancel');if(cb)cb.onclick=()=>act({t:'cancelq'})}
+  {const cb=$('qCancel');if(cb)cb.onclick=()=>act({t:'cancelq'});const fx2=$('fMax');if(fx2)fx2.onclick=()=>{flashMin=false;store.set('sd-fmin',false);flashKey='';renderGame()}}
   const tb=$('tbar');if(tb){const tot=(V.st.timer||0)*1000;if(tot&&V.tl&&!over&&!(q&&q.wait==='to')){tb.style.transition='none';tb.style.width=(100*V.tl/tot)+'%';void tb.offsetWidth;tb.style.transition='width '+V.tl+'ms linear';tb.style.width='0%'}else tb.style.display='none'}
   if(mine&&!wasMine&&!over){SFX.turn();buzz([70,50,70])}wasMine=mine&&!over;
   const canPick=online&&mine&&!q&&!over&&V.cards.length;
@@ -1005,13 +1008,19 @@ $('askBody').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)re
 
 /* big question/answer for everyone */
 let flashKey='',flashT=null;
+let flashMin=!!store.get('sd-fmin');
 function renderFlash(){const f=V.flash,el=$('flash');
   if(!f){el.classList.add('hidden');flashKey='';return}
   const key=f.id+':'+f.ans;if(key===flashKey)return;flashKey=key;
   const manualMe=f.ans===null&&V.q&&V.q.to===me.token&&V.st.answers==='manual';
   if(manualMe){el.classList.add('hidden');return}
+  const spect=f.ft!==me.token&&f.tt!==me.token;
+  if(spect&&flashMin){el.classList.add('hidden');
+    if(f.ans!==null){banner(`${f.to}: ${f.ans?(LANG==='uz'?'HA!':'ДА!'):(LANG==='uz'?'YO‘Q':'НЕТ')}`+(f.cm&&COMMENTS[f.cm[0]]?' · '+L(COMMENTS[f.cm[0]][f.cm[1]]):''),f.ans?'yes':'no');(f.ans?SFX.yes:SFX.no)()}return}
   el.innerHTML=`<div>${f.ft?`<div class="fav">${avHTML(f.ft,f.from,36)}<span style="color:#6b5a78">→</span>${avHTML(f.tt,f.to,36)}</div>`:''}<small>${esc(f.from)} → ${esc(f.to)} · ${LANG==='uz'?f.step+'/3-savol':'вопрос '+f.step+' из 3'}</small><div class="fq">${esc(f.qd?qTextL(f.qd,V.st.deck):f.text)}</div>`+
     (f.ans===null?'<div class="fw">…</div>':`<div class="fa ${f.ans?'y':'n'}">${f.ans?(LANG==='uz'?'HA!':'ДА!'):(LANG==='uz'?'YO‘Q':'НЕТ')}</div>`+(f.cm&&COMMENTS[f.cm[0]]?`<div class="fcm">${esc(L(COMMENTS[f.cm[0]][f.cm[1]]))}</div>`:'')+((f.xn||f.xt)&&LANG==='uz'?`<small>${esc((f.xd?f.xd+' kolodadan karta oladi. ':'')+(f.xn?'Navbat: '+f.xn:'')+(f.xt?f.xt+' oladi: '+(f.xc||[]).map(vName).join(' '):''))}</small>`:f.extra?`<small>${esc(f.extra)}</small>`:''))+'</div>';
+  if(spect)el.firstElementChild.insertAdjacentHTML('beforeend',`<button class="fmin" id="fMin">${LANG==='uz'?'Yig‘ish ▾':'Свернуть ▾'}</button>`);
+  {const fm=$('fMin');if(fm)fm.onclick=()=>{flashMin=true;store.set('sd-fmin',true);el.classList.add('hidden');renderGame()}}
   el.classList.remove('hidden');clearTimeout(flashT);
   if(f.ans!==null){flashT=setTimeout(()=>el.classList.add('hidden'),f.ans&&f.step<3?1100:2100);(f.ans?SFX.yes:SFX.no)()}else SFX.tick()}
 
